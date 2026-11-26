@@ -6,6 +6,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>THE PARADOX MARKET — 3D Prototype</title>
   <style>
+    :root {
+      --gold: #f2ca74;
+      --gold-dim: rgba(242, 202, 116, 0.35);
+      --cyan: #4dd8ff;
+      --cyan-dim: rgba(77, 216, 255, 0.35);
+      --glass: rgba(7, 11, 18, 0.78);
+      --glass-strong: rgba(5, 8, 14, 0.92);
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      --serif: 'Georgia', 'Times New Roman', serif;
+    }
+
     * {
       margin: 0;
       padding: 0;
@@ -15,7 +26,7 @@
     body {
       background: #000;
       overflow: hidden;
-      font-family: 'Georgia', serif;
+      font-family: var(--serif);
       color: #fff;
       user-select: none;
     }
@@ -29,13 +40,16 @@
       height: 100%;
     }
 
-    #gl {
-      z-index: 1;
-    }
+    #gl { z-index: 1; }
+    #hud2d { z-index: 2; pointer-events: none; }
 
-    #hud2d {
-      z-index: 2;
+    /* Atmospheric Vignette */
+    #vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
       pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.58) 100%);
     }
 
     #ui {
@@ -46,25 +60,16 @@
     }
 
     /* Letterbox bars */
-    #lb-top,
-    #lb-bot {
+    #lb-top, #lb-bot {
       position: fixed;
       left: 0;
       width: 100%;
       background: #000;
       z-index: 50;
-      transition: height 0.35s ease;
+      transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
-
-    #lb-top {
-      top: 0;
-      height: 0;
-    }
-
-    #lb-bot {
-      bottom: 0;
-      height: 0;
-    }
+    #lb-top { top: 0; height: 0; }
+    #lb-bot { bottom: 0; height: 0; }
 
     /* Fade overlay */
     #fade {
@@ -86,60 +91,66 @@
       z-index: 65;
       pointer-events: none;
       opacity: 0;
-      transition: opacity 0.35s;
+      transition: opacity 0.35s ease;
+      width: 80vw;
     }
-
     #card-title h1 {
-      font-size: 3.2vw;
-      letter-spacing: .18em;
-      color: #f2ca74;
+      font-size: clamp(24px, 3.2vw, 52px);
+      letter-spacing: .22em;
+      color: var(--gold);
       text-transform: uppercase;
-      margin-bottom: .5em;
+      margin-bottom: .45em;
+      text-shadow: 0 0 40px rgba(242, 202, 116, 0.35);
     }
-
     #card-title p {
-      font-size: 1.3vw;
-      color: #c0ccd8;
-      letter-spacing: .08em;
+      font-family: var(--sans);
+      font-size: clamp(13px, 1.15vw, 20px);
+      color: #c8d6e5;
+      letter-spacing: .12em;
     }
 
     /* Dialogue box */
     #dlg {
       position: fixed;
-      bottom: 3.5vh;
+      bottom: 4vh;
       left: 50%;
       transform: translateX(-50%);
-      width: 62vw;
-      background: rgba(4, 6, 10, .9);
-      border: 1px solid rgba(180, 160, 80, .3);
-      padding: 1.3em 2em 1em;
+      width: min(760px, 86vw);
+      background: var(--glass-strong);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(242, 202, 116, 0.25);
+      border-left: 3px solid var(--gold);
+      border-radius: 6px;
+      padding: 1.25em 1.8em 0.95em;
       z-index: 40;
       pointer-events: none;
       opacity: 0;
-      transition: opacity .2s;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.72);
+      transition: opacity .22s ease, bottom .22s ease;
     }
-
     #dlg-speaker {
-      font-size: .85vw;
-      letter-spacing: .18em;
+      font-family: var(--sans);
+      font-size: clamp(11px, 0.8vw, 13px);
+      font-weight: 700;
+      letter-spacing: .22em;
       text-transform: uppercase;
-      color: #f2ca74;
-      margin-bottom: .4em;
+      color: var(--gold);
+      margin-bottom: .45em;
     }
-
     #dlg-body {
-      font-size: 1.25vw;
-      line-height: 1.5;
-      color: #eef0f4;
-      min-height: 3em;
+      font-size: clamp(16px, 1.25vw, 21px);
+      line-height: 1.55;
+      color: #f0f4f8;
+      min-height: 2.8em;
     }
-
     #dlg-hint {
-      font-size: .75vw;
-      color: #7a8a9a;
+      font-family: var(--sans);
+      font-size: clamp(10px, 0.72vw, 12px);
+      color: #7d90a6;
       text-align: right;
-      margin-top: .5em;
-      letter-spacing: .05em;
+      margin-top: .55em;
+      letter-spacing: .1em;
     }
 
     #choices {
@@ -147,30 +158,32 @@
       bottom: 3.5vh;
       left: 50%;
       transform: translateX(-50%);
-      width: 62vw;
+      width: min(760px, 86vw);
       z-index: 41;
       display: none;
       flex-direction: column;
-      gap: .45em;
+      gap: .5em;
     }
-
     .choice-btn {
-      background: rgba(14, 20, 34, .94);
-      border: 1px solid rgba(100, 140, 200, .35);
-      padding: .65em 1.4em;
-      font-family: 'Georgia', serif;
-      font-size: 1.08vw;
-      color: #ccd8ee;
+      background: rgba(12, 18, 30, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(100, 150, 220, 0.32);
+      border-radius: 5px;
+      padding: .75em 1.3em;
+      font-family: var(--serif);
+      font-size: clamp(14px, 1.05vw, 17px);
+      color: #d4e0f0;
       cursor: pointer;
       text-align: left;
-      transition: all .15s;
+      transition: all .16s ease;
       pointer-events: all;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
     }
-
     .choice-btn:hover {
-      background: rgba(30, 50, 80, .95);
-      border-color: rgba(180, 200, 255, .6);
+      background: rgba(28, 48, 78, 0.96);
+      border-color: var(--gold);
       color: #fff;
+      transform: translateX(6px);
     }
 
     /* HUD */
@@ -180,24 +193,58 @@
       left: 2vw;
       z-index: 30;
       pointer-events: none;
-      background: rgba(4, 6, 12, 0.55);
-      padding: 0.7em 1.1em;
-      border-left: 2px solid #f2ca74;
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 0.85em 1.25em;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-left: 3px solid var(--gold);
+      border-radius: 4px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+      min-width: 240px;
+      max-width: 340px;
     }
-
+    .hud-tag {
+      display: flex;
+      align-items: center;
+      gap: 0.5em;
+      margin-bottom: 0.25em;
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 8px var(--gold);
+      animation: pulseDot 2s infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
     #hud-title {
-      font-size: .75vw;
-      letter-spacing: .22em;
-      color: #f2ca74;
+      font-family: var(--sans);
+      font-size: clamp(10px, 0.75vw, 12px);
+      font-weight: 700;
+      letter-spacing: .2em;
+      color: var(--gold);
       text-transform: uppercase;
-      margin-bottom: .2em;
     }
-
     #hud-desc {
-      font-size: .88vw;
-      color: #d0dce8;
-      max-width: 24vw;
-      line-height: 1.35;
+      font-family: var(--sans);
+      font-size: clamp(12px, 0.88vw, 14px);
+      color: #d6e2ee;
+      line-height: 1.4;
+    }
+    #compass-badge {
+      display: none;
+      margin-top: 0.55em;
+      padding-top: 0.45em;
+      border-top: 1px solid rgba(242, 202, 116, 0.2);
+      font-family: var(--sans);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: #f2ca74;
     }
 
     #hud-controls {
@@ -206,39 +253,56 @@
       right: 2vw;
       z-index: 35;
       display: flex;
-      gap: 0.6em;
+      gap: 0.5em;
       align-items: center;
       pointer-events: all;
     }
-
     .hud-pill {
-      background: rgba(8, 12, 20, 0.78);
-      border: 1px solid rgba(242, 202, 116, 0.35);
-      color: #f2ca74;
-      font-family: monospace;
-      font-size: 0.8vw;
-      padding: 0.45em 0.9em;
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(242, 202, 116, 0.32);
+      border-radius: 4px;
+      color: var(--gold);
+      font-family: var(--sans);
+      font-weight: 600;
+      font-size: clamp(10px, 0.75vw, 12px);
+      padding: 0.5em 0.95em;
       cursor: pointer;
       letter-spacing: 0.08em;
-      transition: all 0.15s;
+      transition: all 0.15s ease;
     }
-
     .hud-pill:hover {
-      background: rgba(242, 202, 116, 0.15);
-      border-color: #f2ca74;
+      background: rgba(242, 202, 116, 0.18);
+      border-color: var(--gold);
+      transform: translateY(-1px);
     }
 
     #controls-bar {
       position: fixed;
-      bottom: 1.5vh;
+      bottom: 1.6vh;
       left: 2vw;
       z-index: 30;
-      font-family: monospace;
-      font-size: 0.75vw;
-      color: rgba(200, 215, 230, 0.65);
-      background: rgba(0, 0, 0, 0.45);
-      padding: 0.35em 0.8em;
+      font-family: var(--sans);
+      font-size: clamp(10px, 0.75vw, 12px);
+      color: rgba(210, 224, 238, 0.8);
+      background: var(--glass);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 4px;
+      padding: 0.45em 0.9em;
       pointer-events: none;
+      display: flex;
+      gap: 0.9em;
+      align-items: center;
+    }
+    kbd {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 3px;
+      padding: 0.1em 0.4em;
+      font-family: monospace;
+      font-size: 0.92em;
+      color: var(--gold);
     }
 
     /* Main Menu */
@@ -250,53 +314,123 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at center, rgba(16, 20, 34, 0.78), rgba(2, 3, 6, 0.94));
+      background: radial-gradient(circle at center, rgba(12, 18, 32, 0.55), rgba(2, 3, 6, 0.88));
+      backdrop-filter: blur(3px);
     }
-
+    .menu-badge {
+      font-family: var(--sans);
+      font-size: clamp(10px, 0.8vw, 12px);
+      letter-spacing: 0.32em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 1.2em;
+      padding: 0.35em 1.2em;
+      border: 1px solid rgba(77, 216, 255, 0.35);
+      border-radius: 99px;
+      background: rgba(77, 216, 255, 0.08);
+    }
     #menu h1 {
-      font-size: 5vw;
-      letter-spacing: .3em;
-      color: #f2ca74;
+      font-size: clamp(32px, 5vw, 76px);
+      letter-spacing: .28em;
+      color: var(--gold);
       text-transform: uppercase;
       margin-bottom: .3em;
-      text-shadow: 0 0 60px rgba(242, 202, 116, .4);
+      text-shadow: 0 0 60px rgba(242, 202, 116, .45);
+      text-align: center;
     }
-
     #menu p.tag {
-      font-size: 1.2vw;
-      color: #9aaaba;
+      font-size: clamp(14px, 1.2vw, 20px);
+      color: #a8bacd;
       letter-spacing: .1em;
-      margin-bottom: 3.5em;
+      margin-bottom: 3em;
       font-style: italic;
+      text-align: center;
     }
-
     .menu-btn {
-      background: rgba(6, 10, 18, 0.65);
+      background: rgba(8, 13, 24, 0.78);
+      backdrop-filter: blur(10px);
       border: 1px solid rgba(242, 202, 116, .4);
-      color: #d8e2ee;
-      font-family: 'Georgia', serif;
-      font-size: 1.3vw;
-      letter-spacing: .12em;
-      padding: .7em 3em;
+      border-radius: 4px;
+      color: #e4ecf5;
+      font-family: var(--sans);
+      font-weight: 600;
+      font-size: clamp(13px, 1.05vw, 17px);
+      letter-spacing: .16em;
+      padding: .9em 2.5em;
       cursor: pointer;
       text-transform: uppercase;
-      margin: .3em;
-      transition: all .2s;
-      width: 24vw;
+      margin: .38em;
+      transition: all .2s ease;
+      width: min(320px, 75vw);
     }
-
+    .menu-btn.primary {
+      background: rgba(242, 202, 116, 0.14);
+      border-color: var(--gold);
+      color: var(--gold);
+      box-shadow: 0 0 28px rgba(242, 202, 116, 0.18);
+    }
     .menu-btn:hover {
-      background: rgba(242, 202, 116, .14);
-      border-color: #f2ca74;
-      color: #f2ca74;
+      background: rgba(242, 202, 116, .24);
+      border-color: var(--gold);
+      color: #fff;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(242, 202, 116, 0.25);
     }
-
     #menu-note {
       position: fixed;
       bottom: 3vh;
-      font-size: .8vw;
-      color: #6a7a8a;
-      letter-spacing: .08em;
+      font-family: var(--sans);
+      font-size: clamp(11px, 0.78vw, 13px);
+      color: #7d90a5;
+      letter-spacing: .1em;
+    }
+
+    /* Settings Modal */
+    #settings-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 85;
+      background: rgba(2, 4, 8, 0.82);
+      backdrop-filter: blur(12px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-card {
+      background: rgba(9, 14, 24, 0.95);
+      border: 1px solid rgba(242, 202, 116, 0.35);
+      border-radius: 8px;
+      padding: 2em 2.4em;
+      width: min(520px, 90vw);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+    }
+    .modal-card h2 {
+      font-family: var(--sans);
+      font-size: 16px;
+      letter-spacing: 0.22em;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 1.2em;
+      border-bottom: 1px solid rgba(242, 202, 116, 0.2);
+      padding-bottom: 0.6em;
+    }
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 0.9em 0;
+      font-family: var(--sans);
+      font-size: 13px;
+      color: #c8d6e5;
+    }
+    .controls-list {
+      margin-top: 1.2em;
+      padding-top: 1em;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-family: var(--sans);
+      font-size: 12px;
+      color: #9ab0c4;
+      line-height: 1.9;
     }
 
     /* Puzzle UI */
@@ -304,186 +438,194 @@
       position: fixed;
       inset: 0;
       z-index: 55;
-      background: rgba(2, 5, 10, .92);
+      background: rgba(2, 5, 10, .86);
+      backdrop-filter: blur(14px);
       display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
     }
-
+    .puzzle-frame {
+      background: rgba(6, 12, 22, 0.92);
+      border: 1px solid rgba(77, 216, 255, 0.35);
+      border-radius: 8px;
+      padding: 2em 2.5em;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: 0 0 60px rgba(77, 216, 255, 0.12);
+      max-width: 92vw;
+    }
     #puzzle-ui h2 {
-      font-size: 1.6vw;
-      letter-spacing: .22em;
-      color: #4dd8ff;
+      font-family: var(--sans);
+      font-size: clamp(16px, 1.4vw, 24px);
+      letter-spacing: .24em;
+      color: var(--cyan);
       text-transform: uppercase;
-      margin-bottom: .3em;
+      margin-bottom: .35em;
     }
-
     #puzzle-ui .sub {
-      font-size: .85vw;
-      color: #7a8fa0;
+      font-family: var(--sans);
+      font-size: clamp(12px, 0.85vw, 14px);
+      color: #8aa2b8;
       margin-bottom: 1.2em;
+      text-align: center;
     }
-
     #waveform-canvas {
       position: static;
-      width: 780px;
+      width: min(740px, 82vw);
       height: 160px;
-      border: 1px solid rgba(60, 100, 140, .5);
+      border: 1px solid rgba(77, 216, 255, 0.35);
+      border-radius: 4px;
       margin-bottom: 1.4em;
       background: #020c14;
     }
-
     .p-row {
       display: flex;
       align-items: center;
       gap: 1.2em;
-      margin: .45em 0;
-      width: 52vw;
+      margin: .5em 0;
+      width: min(680px, 80vw);
     }
-
     .p-label {
-      font-size: .85vw;
-      color: #9ab0c4;
-      width: 14em;
+      font-family: var(--sans);
+      font-size: clamp(12px, 0.85vw, 14px);
+      color: #a8bed2;
+      width: 13em;
       text-align: right;
       letter-spacing: .06em;
     }
-
-    .p-slider {
-      flex: 1;
-      accent-color: #4dd8ff;
-      cursor: pointer;
-      height: 6px;
-    }
-
+    .p-slider { flex: 1; accent-color: var(--cyan); cursor: pointer; height: 6px; }
     .p-val {
-      font-size: .85vw;
-      color: #4dd8ff;
-      width: 7em;
+      font-size: clamp(12px, 0.85vw, 14px);
+      color: var(--cyan);
+      width: 6.5em;
       font-family: monospace;
     }
-
     #resonance-bar-bg {
-      width: 52vw;
+      width: min(680px, 80vw);
       height: 10px;
       background: rgba(20, 35, 55, 1);
-      margin: 1em 0 .4em;
-      border-radius: 3px;
+      margin: 1.1em 0 .5em;
+      border-radius: 5px;
       overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
     }
-
     #resonance-bar {
       height: 100%;
-      background: #4dd8ff;
+      background: var(--cyan);
       width: 0%;
       transition: width .12s, background .12s;
     }
-
     #resonance-label {
-      font-size: .85vw;
-      color: #f2ca74;
-      letter-spacing: .1em;
-      margin-bottom: 1.2em;
+      font-family: var(--sans);
+      font-size: clamp(11px, 0.82vw, 13px);
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: .14em;
+      margin-bottom: 1.3em;
     }
-
     #activate-btn {
       background: rgba(20, 60, 90, .9);
-      border: 1px solid #4dd8ff;
-      color: #4dd8ff;
-      font-family: 'Georgia', serif;
-      font-size: 1vw;
+      border: 1px solid var(--cyan);
+      border-radius: 4px;
+      color: var(--cyan);
+      font-family: var(--sans);
+      font-weight: 600;
+      font-size: clamp(12px, 0.9vw, 14px);
       letter-spacing: .14em;
-      padding: .6em 2.4em;
+      padding: .75em 2.2em;
       cursor: pointer;
       text-transform: uppercase;
       transition: all .15s;
-      margin-right: 1em;
+      margin-right: 0.8em;
     }
-
     #activate-btn:hover:not(:disabled) {
-      background: rgba(40, 110, 160, .9);
+      background: rgba(40, 120, 175, .95);
       color: #fff;
+      box-shadow: 0 0 24px rgba(77, 216, 255, 0.4);
     }
-
-    #activate-btn:disabled {
-      opacity: .35;
-      cursor: default;
-    }
-
+    #activate-btn:disabled { opacity: .35; cursor: default; }
     #close-puzzle-btn {
-      background: rgba(20, 22, 30, .9);
-      border: 1px solid rgba(100, 110, 130, .4);
-      color: #8898aa;
-      font-family: 'Georgia', serif;
-      font-size: 1vw;
+      background: rgba(20, 24, 34, .9);
+      border: 1px solid rgba(120, 135, 155, .4);
+      border-radius: 4px;
+      color: #9ab0c4;
+      font-family: var(--sans);
+      font-size: clamp(12px, 0.9vw, 14px);
       letter-spacing: .14em;
-      padding: .6em 2em;
+      padding: .75em 1.8em;
       cursor: pointer;
       text-transform: uppercase;
       transition: all .15s;
     }
-
-    #close-puzzle-btn:hover {
-      border-color: #8898aa;
-      color: #ccc;
-    }
+    #close-puzzle-btn:hover { border-color: #c8d6e5; color: #fff; }
 
     /* Ending screen */
     #ending {
       position: fixed;
       inset: 0;
       z-index: 80;
-      background: #000;
+      background: radial-gradient(circle at center, rgba(20, 18, 35, 0.95), #000);
       display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
+      padding: 2em;
     }
-
     #ending h2 {
-      font-size: 2.2vw;
-      letter-spacing: .28em;
-      color: #f2ca74;
+      font-family: var(--sans);
+      font-size: clamp(16px, 1.8vw, 28px);
+      letter-spacing: .3em;
+      color: var(--cyan);
       text-transform: uppercase;
       margin-bottom: .5em;
     }
-
     #ending h1 {
-      font-size: 4.5vw;
-      letter-spacing: .4em;
-      color: #f2ca74;
+      font-size: clamp(32px, 4.4vw, 68px);
+      letter-spacing: .36em;
+      color: var(--gold);
       text-transform: uppercase;
-      margin: 1em 0 .4em;
+      margin: .7em 0 .35em;
       text-shadow: 0 0 80px rgba(242, 202, 116, .5);
     }
-
     #ending p {
-      font-size: 1.3vw;
-      color: #7a8898;
+      font-size: clamp(14px, 1.25vw, 20px);
+      color: #8a9aad;
       letter-spacing: .08em;
       font-style: italic;
-      margin-bottom: 3em;
+      margin-bottom: 2em;
     }
-
+    #ending-summary {
+      font-family: var(--sans);
+      font-size: 13px;
+      color: #b0c2d4;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(242, 202, 116, 0.25);
+      border-radius: 6px;
+      padding: 1em 1.8em;
+      margin-bottom: 2.2em;
+      line-height: 1.7;
+    }
     #ending button {
-      background: transparent;
-      border: 1px solid rgba(242, 202, 116, .35);
-      color: #c8d4e0;
-      font-family: 'Georgia', serif;
-      font-size: 1.1vw;
-      letter-spacing: .12em;
-      padding: .6em 2.8em;
+      background: rgba(242, 202, 116, 0.1);
+      border: 1px solid rgba(242, 202, 116, .45);
+      border-radius: 4px;
+      color: var(--gold);
+      font-family: var(--sans);
+      font-weight: 600;
+      font-size: clamp(12px, 0.95vw, 15px);
+      letter-spacing: .16em;
+      padding: .85em 2.8em;
       cursor: pointer;
       text-transform: uppercase;
       transition: all .2s;
     }
-
     #ending button:hover {
-      background: rgba(242, 202, 116, .08);
-      border-color: #f2ca74;
-      color: #f2ca74;
+      background: rgba(242, 202, 116, .22);
+      border-color: var(--gold);
+      color: #fff;
     }
 
     /* Cinematic caption */
@@ -492,30 +634,29 @@
       bottom: 11vh;
       left: 50%;
       transform: translateX(-50%);
-      width: 70vw;
+      width: min(780px, 84vw);
       text-align: center;
       z-index: 45;
       pointer-events: none;
       opacity: 0;
       transition: opacity .25s;
-      font-size: 1.25vw;
-      color: #eee;
+      font-size: clamp(15px, 1.2vw, 20px);
+      color: #f0f4f8;
       line-height: 1.5;
-      background: rgba(0, 0, 0, .6);
-      padding: .5em 1.5em;
+      background: rgba(4, 6, 12, .75);
+      backdrop-filter: blur(8px);
+      border-radius: 4px;
+      padding: .6em 1.6em;
     }
-
-    #cin-caption em {
-      color: #f2ca74;
-      font-style: normal;
-    }
+    #cin-caption em { color: var(--gold); font-style: normal; font-weight: bold; }
   </style>
 </head>
 
 <body>
 
-  <!-- WebGL 3D Canvas + 2D HUD Overlay -->
+  <!-- WebGL 3D Canvas + Vignette + 2D HUD Overlay -->
   <canvas id="gl"></canvas>
+  <div id="vignette"></div>
   <canvas id="hud2d"></canvas>
 
   <!-- UI layers -->
@@ -529,16 +670,28 @@
     </div>
 
     <div id="hud-obj">
-      <div id="hud-title">THE LAST HARVEST</div>
+      <div class="hud-tag">
+        <span class="hud-dot"></span>
+        <div id="hud-title">THE LAST HARVEST</div>
+      </div>
       <div id="hud-desc">Explore the dying homestead, then find Maya inside the farmhouse.</div>
+      <div id="compass-badge">✦ MAYA'S BRASS COMPASS · POINTING HOME</div>
     </div>
 
     <div id="hud-controls">
       <button class="hud-pill" id="speed-btn" onclick="cycleSpeed()">SPEED: 1.5x [TAB]</button>
+      <button class="hud-pill" id="mute-btn" onclick="toggleMute()">AUDIO: ON</button>
       <button class="hud-pill" onclick="resetCamera()">RESET CAM</button>
+      <button class="hud-pill" onclick="openSettings()">CONTROLS</button>
     </div>
 
-    <div id="controls-bar">WASD Move · SHIFT Sprint · Drag / Arrows Orbit Cam · E Interact · SPACE Advance</div>
+    <div id="controls-bar">
+      <span><kbd>W A S D</kbd> Move</span>
+      <span><kbd>SHIFT</kbd> Sprint</span>
+      <span><kbd>DRAG</kbd> Orbit Cam</span>
+      <span><kbd>E</kbd> Interact</span>
+      <span><kbd>TAB</kbd> Speed</span>
+    </div>
 
     <div id="dlg">
       <div id="dlg-speaker">ARIS</div>
@@ -552,40 +705,71 @@
 
   <!-- Main Menu -->
   <div id="menu">
+    <div class="menu-badge">Chapter I · Real-Time 3D WebGL</div>
     <h1>The Paradox Market</h1>
     <p class="tag">Every universe has something to offer. Every opportunity has a price.</p>
-    <button class="menu-btn" onclick="startGame()">New Game (3D)</button>
-    <button class="menu-btn" onclick="openSettings()">Controls &amp; Speed</button>
-    <p id="menu-note">Real-Time 3D WebGL · WASD Move · Drag Camera · E Interact · TAB Speed Boost</p>
+    <button class="menu-btn primary" onclick="startGame()">New Game</button>
+    <button class="menu-btn" onclick="openSettings()">Controls &amp; Settings</button>
+    <p id="menu-note">WASD Move · Mouse Drag Orbit · E Interact · TAB Speed Boost</p>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal">
+    <div class="modal-card">
+      <h2>Controls &amp; Settings</h2>
+      <div class="setting-row">
+        <span>Master Audio Volume</span>
+        <input type="range" id="vol-slider" min="0" max="1" step="0.05" value="0.85" oninput="setVolume(this.value)">
+      </div>
+      <div class="setting-row">
+        <span>Game Speed</span>
+        <button class="hud-pill" id="modal-speed-btn" onclick="cycleSpeed()">1.5x (Fast)</button>
+      </div>
+      <div class="controls-list">
+        <div><kbd>W A S D</kbd> / <kbd>Arrows</kbd> — Move in 3D space</div>
+        <div><kbd>SHIFT</kbd> — Sprint</div>
+        <div><kbd>Mouse Drag</kbd> / <kbd>Q</kbd> — Orbit 3D camera</div>
+        <div><kbd>Scroll</kbd> — Zoom camera</div>
+        <div><kbd>E</kbd> / <kbd>F</kbd> — Interact with highlighted 3D beacon</div>
+        <div><kbd>SPACE</kbd> — Advance dialogue / Skip intro</div>
+        <div><kbd>TAB</kbd> — Cycle speed (1.0x / 1.5x / 2.0x)</div>
+      </div>
+      <div style="margin-top:1.5em;text-align:right;">
+        <button class="hud-pill" onclick="closeSettings()">CLOSE [ESC]</button>
+      </div>
+    </div>
   </div>
 
   <!-- Puzzle UI -->
   <div id="puzzle-ui">
-    <h2>Gravitational Array Calibration</h2>
-    <p class="sub">Align the array wave (cyan) with the cosmic carrier (gold) by tuning all three parameters</p>
-    <canvas id="waveform-canvas" width="780" height="160"></canvas>
-    <div class="p-row"><span class="p-label">Frequency (Hz)</span><input type="range" class="p-slider" id="p-freq"
-        min="10" max="70" value="24" step="0.1"><span class="p-val" id="p-freq-v">24.0 Hz</span></div>
-    <div class="p-row"><span class="p-label">Phase Shift (°)</span><input type="range" class="p-slider" id="p-phase"
-        min="0" max="360" value="40" step="1"><span class="p-val" id="p-phase-v">40 °</span></div>
-    <div class="p-row"><span class="p-label">Gravitational Gain</span><input type="range" class="p-slider" id="p-gain"
-        min="1" max="12" value="3.2" step="0.1"><span class="p-val" id="p-gain-v">3.2 G</span></div>
-    <div id="resonance-bar-bg">
-      <div id="resonance-bar"></div>
-    </div>
-    <div id="resonance-label">HARMONIC RESONANCE: 0%</div>
-    <div style="display:flex;gap:.8em;">
-      <button id="activate-btn" disabled onclick="activateAnomaly()">Activate Anomaly Bridge</button>
-      <button id="close-puzzle-btn" onclick="closePuzzle()">Step Back [ESC]</button>
+    <div class="puzzle-frame">
+      <h2>Gravitational Array Calibration</h2>
+      <p class="sub">Align the array wave (cyan) with the cosmic carrier (gold) by tuning all three parameters</p>
+      <canvas id="waveform-canvas" width="780" height="160"></canvas>
+      <div class="p-row"><span class="p-label">Frequency (Hz)</span><input type="range" class="p-slider" id="p-freq"
+          min="10" max="70" value="24" step="0.1"><span class="p-val" id="p-freq-v">24.0 Hz</span></div>
+      <div class="p-row"><span class="p-label">Phase Shift (°)</span><input type="range" class="p-slider" id="p-phase"
+          min="0" max="360" value="40" step="1"><span class="p-val" id="p-phase-v">40 °</span></div>
+      <div class="p-row"><span class="p-label">Gravitational Gain</span><input type="range" class="p-slider" id="p-gain"
+          min="1" max="12" value="3.2" step="0.1"><span class="p-val" id="p-gain-v">3.2 G</span></div>
+      <div id="resonance-bar-bg">
+        <div id="resonance-bar"></div>
+      </div>
+      <div id="resonance-label">HARMONIC RESONANCE: 0%</div>
+      <div style="display:flex;gap:.8em;">
+        <button id="activate-btn" disabled onclick="activateAnomaly()">Activate Anomaly Bridge</button>
+        <button id="close-puzzle-btn" onclick="closePuzzle()">Step Back [ESC]</button>
+      </div>
     </div>
   </div>
 
   <!-- Ending -->
   <div id="ending">
     <h2>First Exchange Available</h2>
-    <p style="color:#6a7a8a;font-size:1vw;margin:.4em 0 2em;">A habitable world awaits — at a price not yet spoken.</p>
+    <p style="color:#8aa0b8;font-size:1.05vw;margin:.2em 0 1.4em;">A habitable world awaits — at a price not yet spoken.</p>
     <h1>The Paradox Market</h1>
     <p>Some prices cannot be measured.</p>
+    <div id="ending-summary"></div>
     <button onclick="returnToMenu()">Return to Main Menu</button>
   </div>
 
@@ -958,10 +1142,27 @@
       }
     }
 
+    let isMuted = false;
+    let savedVolume = 0.85;
+
     function cycleSpeed() {
       speedIdx = (speedIdx + 1) % SPEED_STEPS.length;
       gameSpeed = SPEED_STEPS[speedIdx];
       document.getElementById('speed-btn').textContent = `SPEED: ${gameSpeed.toFixed(1)}x [TAB]`;
+      const mBtn = document.getElementById('modal-speed-btn');
+      if (mBtn) mBtn.textContent = `${gameSpeed.toFixed(1)}x`;
+    }
+
+    function toggleMute() {
+      ensureAudio();
+      isMuted = !isMuted;
+      masterGain.gain.value = isMuted ? 0 : savedVolume;
+      document.getElementById('mute-btn').textContent = isMuted ? 'AUDIO: OFF' : 'AUDIO: ON';
+    }
+
+    function setVolume(val) {
+      savedVolume = parseFloat(val);
+      if (masterGain && !isMuted) masterGain.gain.value = savedVolume;
     }
 
     function resetCamera() {
@@ -1865,6 +2066,7 @@
       ], () => {
         setObjective(2);
         flags.add('has_compass');
+        document.getElementById('compass-badge').style.display = 'block';
         showDialogue([{ speaker: 'NARRATION', text: 'Maya pressed a small brass compass into your hand. The needle points home.' }], () => { });
       });
     }
@@ -1952,6 +2154,15 @@
     }
 
     function triggerEnding() {
+      const promiseTxt = memory.daughter_promise === 'fierce' ? 'Vowed to return no matter how far' : 'Promised gently to return home';
+      const stanceMap = { pragmatic: 'Pragmatic ("Name your price")', curious: 'Inquisitive ("What have others given?")', defiant: 'Defiant ("I won\'t trade away who we are")' };
+      const stanceTxt = stanceMap[memory.formless_stance] || 'Unspoken';
+      const portalsVisited = ['portal_gravity', 'portal_crystal', 'portal_bio'].filter(id => flags.has(id)).length;
+      document.getElementById('ending-summary').innerHTML =
+        `<div><strong>Promise to Maya:</strong> ${promiseTxt}</div>` +
+        `<div><strong>Portals Examined:</strong> ${portalsVisited} / 3</div>` +
+        `<div><strong>Stance Before The Formless One:</strong> ${stanceTxt}</div>`;
+
       setTimeout(() => {
         fadeOut(0.6, () => {
           setCardText('FIRST EXCHANGE AVAILABLE', 'A habitable world awaits — at a price not yet spoken.');
@@ -2133,7 +2344,10 @@
         else advanceDialogue();
       }
       if (e.code === 'Tab') { e.preventDefault(); cycleSpeed(); }
-      if (e.code === 'Escape' && puzzleOpen) closePuzzle();
+      if (e.code === 'Escape') {
+        if (document.getElementById('settings-modal').style.display === 'flex') closeSettings();
+        else if (puzzleOpen) closePuzzle();
+      }
       if (e.code === 'Digit1' && document.getElementById('choices').style.display !== 'none') clickChoice(0);
       if (e.code === 'Digit2' && document.getElementById('choices').style.display !== 'none') clickChoice(1);
       if (e.code === 'Digit3' && document.getElementById('choices').style.display !== 'none') clickChoice(2);
@@ -2182,13 +2396,18 @@
 
     function openSettings() {
       ensureAudio();
-      alert('3D Controls & Speed\n\n• WASD / Arrows: Move in 3D\n• SHIFT: Sprint\n• Mouse Drag / Q / Arrows: Orbit 3D Camera\n• Mouse Wheel: Zoom\n• E / F: Interact with highlighted 3D beacon\n• TAB: Cycle Game Speed (1.0x / 1.5x / 2.0x)\n• SPACE: Advance Dialogue / Skip Intro');
+      document.getElementById('settings-modal').style.display = 'flex';
+    }
+
+    function closeSettings() {
+      document.getElementById('settings-modal').style.display = 'none';
     }
 
     function returnToMenu() {
       document.getElementById('ending').style.display = 'none';
       document.getElementById('menu').style.display = 'flex';
       document.getElementById('fade').style.opacity = '0';
+      document.getElementById('compass-badge').style.display = 'none';
       stopMusic();
       scene = 'menu';
     }
