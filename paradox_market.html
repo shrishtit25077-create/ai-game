@@ -1,0 +1,2198 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>THE PARADOX MARKET — 3D Prototype</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #000;
+      overflow: hidden;
+      font-family: 'Georgia', serif;
+      color: #fff;
+      user-select: none;
+    }
+
+    canvas {
+      display: block;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    #gl {
+      z-index: 1;
+    }
+
+    #hud2d {
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    #ui {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Letterbox bars */
+    #lb-top,
+    #lb-bot {
+      position: fixed;
+      left: 0;
+      width: 100%;
+      background: #000;
+      z-index: 50;
+      transition: height 0.35s ease;
+    }
+
+    #lb-top {
+      top: 0;
+      height: 0;
+    }
+
+    #lb-bot {
+      bottom: 0;
+      height: 0;
+    }
+
+    /* Fade overlay */
+    #fade {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 60;
+      opacity: 1;
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+    }
+
+    #card-title {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      z-index: 65;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s;
+    }
+
+    #card-title h1 {
+      font-size: 3.2vw;
+      letter-spacing: .18em;
+      color: #f2ca74;
+      text-transform: uppercase;
+      margin-bottom: .5em;
+    }
+
+    #card-title p {
+      font-size: 1.3vw;
+      color: #c0ccd8;
+      letter-spacing: .08em;
+    }
+
+    /* Dialogue box */
+    #dlg {
+      position: fixed;
+      bottom: 3.5vh;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 62vw;
+      background: rgba(4, 6, 10, .9);
+      border: 1px solid rgba(180, 160, 80, .3);
+      padding: 1.3em 2em 1em;
+      z-index: 40;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .2s;
+    }
+
+    #dlg-speaker {
+      font-size: .85vw;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: #f2ca74;
+      margin-bottom: .4em;
+    }
+
+    #dlg-body {
+      font-size: 1.25vw;
+      line-height: 1.5;
+      color: #eef0f4;
+      min-height: 3em;
+    }
+
+    #dlg-hint {
+      font-size: .75vw;
+      color: #7a8a9a;
+      text-align: right;
+      margin-top: .5em;
+      letter-spacing: .05em;
+    }
+
+    #choices {
+      position: fixed;
+      bottom: 3.5vh;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 62vw;
+      z-index: 41;
+      display: none;
+      flex-direction: column;
+      gap: .45em;
+    }
+
+    .choice-btn {
+      background: rgba(14, 20, 34, .94);
+      border: 1px solid rgba(100, 140, 200, .35);
+      padding: .65em 1.4em;
+      font-family: 'Georgia', serif;
+      font-size: 1.08vw;
+      color: #ccd8ee;
+      cursor: pointer;
+      text-align: left;
+      transition: all .15s;
+      pointer-events: all;
+    }
+
+    .choice-btn:hover {
+      background: rgba(30, 50, 80, .95);
+      border-color: rgba(180, 200, 255, .6);
+      color: #fff;
+    }
+
+    /* HUD */
+    #hud-obj {
+      position: fixed;
+      top: 2.2vh;
+      left: 2vw;
+      z-index: 30;
+      pointer-events: none;
+      background: rgba(4, 6, 12, 0.55);
+      padding: 0.7em 1.1em;
+      border-left: 2px solid #f2ca74;
+    }
+
+    #hud-title {
+      font-size: .75vw;
+      letter-spacing: .22em;
+      color: #f2ca74;
+      text-transform: uppercase;
+      margin-bottom: .2em;
+    }
+
+    #hud-desc {
+      font-size: .88vw;
+      color: #d0dce8;
+      max-width: 24vw;
+      line-height: 1.35;
+    }
+
+    #hud-controls {
+      position: fixed;
+      top: 2.2vh;
+      right: 2vw;
+      z-index: 35;
+      display: flex;
+      gap: 0.6em;
+      align-items: center;
+      pointer-events: all;
+    }
+
+    .hud-pill {
+      background: rgba(8, 12, 20, 0.78);
+      border: 1px solid rgba(242, 202, 116, 0.35);
+      color: #f2ca74;
+      font-family: monospace;
+      font-size: 0.8vw;
+      padding: 0.45em 0.9em;
+      cursor: pointer;
+      letter-spacing: 0.08em;
+      transition: all 0.15s;
+    }
+
+    .hud-pill:hover {
+      background: rgba(242, 202, 116, 0.15);
+      border-color: #f2ca74;
+    }
+
+    #controls-bar {
+      position: fixed;
+      bottom: 1.5vh;
+      left: 2vw;
+      z-index: 30;
+      font-family: monospace;
+      font-size: 0.75vw;
+      color: rgba(200, 215, 230, 0.65);
+      background: rgba(0, 0, 0, 0.45);
+      padding: 0.35em 0.8em;
+      pointer-events: none;
+    }
+
+    /* Main Menu */
+    #menu {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(16, 20, 34, 0.78), rgba(2, 3, 6, 0.94));
+    }
+
+    #menu h1 {
+      font-size: 5vw;
+      letter-spacing: .3em;
+      color: #f2ca74;
+      text-transform: uppercase;
+      margin-bottom: .3em;
+      text-shadow: 0 0 60px rgba(242, 202, 116, .4);
+    }
+
+    #menu p.tag {
+      font-size: 1.2vw;
+      color: #9aaaba;
+      letter-spacing: .1em;
+      margin-bottom: 3.5em;
+      font-style: italic;
+    }
+
+    .menu-btn {
+      background: rgba(6, 10, 18, 0.65);
+      border: 1px solid rgba(242, 202, 116, .4);
+      color: #d8e2ee;
+      font-family: 'Georgia', serif;
+      font-size: 1.3vw;
+      letter-spacing: .12em;
+      padding: .7em 3em;
+      cursor: pointer;
+      text-transform: uppercase;
+      margin: .3em;
+      transition: all .2s;
+      width: 24vw;
+    }
+
+    .menu-btn:hover {
+      background: rgba(242, 202, 116, .14);
+      border-color: #f2ca74;
+      color: #f2ca74;
+    }
+
+    #menu-note {
+      position: fixed;
+      bottom: 3vh;
+      font-size: .8vw;
+      color: #6a7a8a;
+      letter-spacing: .08em;
+    }
+
+    /* Puzzle UI */
+    #puzzle-ui {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      background: rgba(2, 5, 10, .92);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #puzzle-ui h2 {
+      font-size: 1.6vw;
+      letter-spacing: .22em;
+      color: #4dd8ff;
+      text-transform: uppercase;
+      margin-bottom: .3em;
+    }
+
+    #puzzle-ui .sub {
+      font-size: .85vw;
+      color: #7a8fa0;
+      margin-bottom: 1.2em;
+    }
+
+    #waveform-canvas {
+      position: static;
+      width: 780px;
+      height: 160px;
+      border: 1px solid rgba(60, 100, 140, .5);
+      margin-bottom: 1.4em;
+      background: #020c14;
+    }
+
+    .p-row {
+      display: flex;
+      align-items: center;
+      gap: 1.2em;
+      margin: .45em 0;
+      width: 52vw;
+    }
+
+    .p-label {
+      font-size: .85vw;
+      color: #9ab0c4;
+      width: 14em;
+      text-align: right;
+      letter-spacing: .06em;
+    }
+
+    .p-slider {
+      flex: 1;
+      accent-color: #4dd8ff;
+      cursor: pointer;
+      height: 6px;
+    }
+
+    .p-val {
+      font-size: .85vw;
+      color: #4dd8ff;
+      width: 7em;
+      font-family: monospace;
+    }
+
+    #resonance-bar-bg {
+      width: 52vw;
+      height: 10px;
+      background: rgba(20, 35, 55, 1);
+      margin: 1em 0 .4em;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    #resonance-bar {
+      height: 100%;
+      background: #4dd8ff;
+      width: 0%;
+      transition: width .12s, background .12s;
+    }
+
+    #resonance-label {
+      font-size: .85vw;
+      color: #f2ca74;
+      letter-spacing: .1em;
+      margin-bottom: 1.2em;
+    }
+
+    #activate-btn {
+      background: rgba(20, 60, 90, .9);
+      border: 1px solid #4dd8ff;
+      color: #4dd8ff;
+      font-family: 'Georgia', serif;
+      font-size: 1vw;
+      letter-spacing: .14em;
+      padding: .6em 2.4em;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all .15s;
+      margin-right: 1em;
+    }
+
+    #activate-btn:hover:not(:disabled) {
+      background: rgba(40, 110, 160, .9);
+      color: #fff;
+    }
+
+    #activate-btn:disabled {
+      opacity: .35;
+      cursor: default;
+    }
+
+    #close-puzzle-btn {
+      background: rgba(20, 22, 30, .9);
+      border: 1px solid rgba(100, 110, 130, .4);
+      color: #8898aa;
+      font-family: 'Georgia', serif;
+      font-size: 1vw;
+      letter-spacing: .14em;
+      padding: .6em 2em;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all .15s;
+    }
+
+    #close-puzzle-btn:hover {
+      border-color: #8898aa;
+      color: #ccc;
+    }
+
+    /* Ending screen */
+    #ending {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: #000;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    #ending h2 {
+      font-size: 2.2vw;
+      letter-spacing: .28em;
+      color: #f2ca74;
+      text-transform: uppercase;
+      margin-bottom: .5em;
+    }
+
+    #ending h1 {
+      font-size: 4.5vw;
+      letter-spacing: .4em;
+      color: #f2ca74;
+      text-transform: uppercase;
+      margin: 1em 0 .4em;
+      text-shadow: 0 0 80px rgba(242, 202, 116, .5);
+    }
+
+    #ending p {
+      font-size: 1.3vw;
+      color: #7a8898;
+      letter-spacing: .08em;
+      font-style: italic;
+      margin-bottom: 3em;
+    }
+
+    #ending button {
+      background: transparent;
+      border: 1px solid rgba(242, 202, 116, .35);
+      color: #c8d4e0;
+      font-family: 'Georgia', serif;
+      font-size: 1.1vw;
+      letter-spacing: .12em;
+      padding: .6em 2.8em;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all .2s;
+    }
+
+    #ending button:hover {
+      background: rgba(242, 202, 116, .08);
+      border-color: #f2ca74;
+      color: #f2ca74;
+    }
+
+    /* Cinematic caption */
+    #cin-caption {
+      position: fixed;
+      bottom: 11vh;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 70vw;
+      text-align: center;
+      z-index: 45;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .25s;
+      font-size: 1.25vw;
+      color: #eee;
+      line-height: 1.5;
+      background: rgba(0, 0, 0, .6);
+      padding: .5em 1.5em;
+    }
+
+    #cin-caption em {
+      color: #f2ca74;
+      font-style: normal;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- WebGL 3D Canvas + 2D HUD Overlay -->
+  <canvas id="gl"></canvas>
+  <canvas id="hud2d"></canvas>
+
+  <!-- UI layers -->
+  <div id="ui">
+    <div id="lb-top"></div>
+    <div id="lb-bot"></div>
+    <div id="fade"></div>
+    <div id="card-title">
+      <h1 id="card-h1"></h1>
+      <p id="card-p"></p>
+    </div>
+
+    <div id="hud-obj">
+      <div id="hud-title">THE LAST HARVEST</div>
+      <div id="hud-desc">Explore the dying homestead, then find Maya inside the farmhouse.</div>
+    </div>
+
+    <div id="hud-controls">
+      <button class="hud-pill" id="speed-btn" onclick="cycleSpeed()">SPEED: 1.5x [TAB]</button>
+      <button class="hud-pill" onclick="resetCamera()">RESET CAM</button>
+    </div>
+
+    <div id="controls-bar">WASD Move · SHIFT Sprint · Drag / Arrows Orbit Cam · E Interact · SPACE Advance</div>
+
+    <div id="dlg">
+      <div id="dlg-speaker">ARIS</div>
+      <div id="dlg-body"></div>
+      <div id="dlg-hint">[ SPACE / CLICK ] Continue</div>
+    </div>
+    <div id="choices"></div>
+
+    <div id="cin-caption"></div>
+  </div>
+
+  <!-- Main Menu -->
+  <div id="menu">
+    <h1>The Paradox Market</h1>
+    <p class="tag">Every universe has something to offer. Every opportunity has a price.</p>
+    <button class="menu-btn" onclick="startGame()">New Game (3D)</button>
+    <button class="menu-btn" onclick="openSettings()">Controls &amp; Speed</button>
+    <p id="menu-note">Real-Time 3D WebGL · WASD Move · Drag Camera · E Interact · TAB Speed Boost</p>
+  </div>
+
+  <!-- Puzzle UI -->
+  <div id="puzzle-ui">
+    <h2>Gravitational Array Calibration</h2>
+    <p class="sub">Align the array wave (cyan) with the cosmic carrier (gold) by tuning all three parameters</p>
+    <canvas id="waveform-canvas" width="780" height="160"></canvas>
+    <div class="p-row"><span class="p-label">Frequency (Hz)</span><input type="range" class="p-slider" id="p-freq"
+        min="10" max="70" value="24" step="0.1"><span class="p-val" id="p-freq-v">24.0 Hz</span></div>
+    <div class="p-row"><span class="p-label">Phase Shift (°)</span><input type="range" class="p-slider" id="p-phase"
+        min="0" max="360" value="40" step="1"><span class="p-val" id="p-phase-v">40 °</span></div>
+    <div class="p-row"><span class="p-label">Gravitational Gain</span><input type="range" class="p-slider" id="p-gain"
+        min="1" max="12" value="3.2" step="0.1"><span class="p-val" id="p-gain-v">3.2 G</span></div>
+    <div id="resonance-bar-bg">
+      <div id="resonance-bar"></div>
+    </div>
+    <div id="resonance-label">HARMONIC RESONANCE: 0%</div>
+    <div style="display:flex;gap:.8em;">
+      <button id="activate-btn" disabled onclick="activateAnomaly()">Activate Anomaly Bridge</button>
+      <button id="close-puzzle-btn" onclick="closePuzzle()">Step Back [ESC]</button>
+    </div>
+  </div>
+
+  <!-- Ending -->
+  <div id="ending">
+    <h2>First Exchange Available</h2>
+    <p style="color:#6a7a8a;font-size:1vw;margin:.4em 0 2em;">A habitable world awaits — at a price not yet spoken.</p>
+    <h1>The Paradox Market</h1>
+    <p>Some prices cannot be measured.</p>
+    <button onclick="returnToMenu()">Return to Main Menu</button>
+  </div>
+
+  <script>
+    // ═══════════════════════════════════════════════════════
+    // CANVAS & WEBGL 3D ENGINE (ZERO EXTERNAL DEPENDENCIES)
+    // ═══════════════════════════════════════════════════════
+    const glCanvas = document.getElementById('gl');
+    const hudCanvas = document.getElementById('hud2d');
+    const hctx = hudCanvas.getContext('2d');
+    const gl = glCanvas.getContext('webgl', { antialias: true, alpha: false });
+    let W = 1280, H = 720;
+
+    function resize() {
+      W = glCanvas.width = hudCanvas.width = window.innerWidth;
+      H = glCanvas.height = hudCanvas.height = window.innerHeight;
+      if (gl) gl.viewport(0, 0, W, H);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    // ── 4x4 Matrix Math ──
+    const M4 = {
+      ident() {
+        return new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+      },
+      mul(a, b) {
+        const o = new Float32Array(16);
+        for (let c = 0; c < 4; c++) {
+          for (let r = 0; r < 4; r++) {
+            o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+          }
+        }
+        return o;
+      },
+      persp(fovRad, aspect, near, far) {
+        const f = 1 / Math.tan(fovRad / 2), nf = 1 / (near - far);
+        return new Float32Array([
+          f / aspect, 0, 0, 0,
+          0, f, 0, 0,
+          0, 0, (far + near) * nf, -1,
+          0, 0, 2 * far * near * nf, 0
+        ]);
+      },
+      lookAt(eye, center, up) {
+        let zx = eye[0] - center[0], zy = eye[1] - center[1], zz = eye[2] - center[2];
+        let zl = Math.hypot(zx, zy, zz) || 1; zx /= zl; zy /= zl; zz /= zl;
+        let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
+        let xl = Math.hypot(xx, xy, xz) || 1; xx /= xl; xy /= xl; xz /= xl;
+        let yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+        return new Float32Array([
+          xx, yx, zx, 0,
+          xy, yy, zy, 0,
+          xz, yz, zz, 0,
+          -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+          -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+          -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+          1
+        ]);
+      },
+      trs(pos, rot, scl) {
+        // rot = [rx, ry, rz]
+        const cx = Math.cos(rot[0]), sx = Math.sin(rot[0]);
+        const cy = Math.cos(rot[1]), sy = Math.sin(rot[1]);
+        const cz = Math.cos(rot[2]), sz = Math.sin(rot[2]);
+        // Y * X * Z order
+        const m00 = (cy * cz + sy * sx * sz) * scl[0];
+        const m01 = (cx * sz) * scl[0];
+        const m02 = (-sy * cz + cy * sx * sz) * scl[0];
+        const m10 = (-cy * sz + sy * sx * cz) * scl[1];
+        const m11 = (cx * cz) * scl[1];
+        const m12 = (sy * sz + cy * sx * cz) * scl[1];
+        const m20 = (sy * cx) * scl[2];
+        const m21 = (-sx) * scl[2];
+        const m22 = (cy * cx) * scl[2];
+        return new Float32Array([
+          m00, m01, m02, 0,
+          m10, m11, m12, 0,
+          m20, m21, m22, 0,
+          pos[0], pos[1], pos[2], 1
+        ]);
+      },
+      project(vp, p) {
+        const x = vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12];
+        const y = vp[1] * p[0] + vp[5] * p[1] + vp[9] * p[2] + vp[13];
+        const z = vp[2] * p[0] + vp[6] * p[1] + vp[10] * p[2] + vp[14];
+        const w = vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15];
+        if (w <= 0.05) return null;
+        return { x: (x / w * 0.5 + 0.5) * W, y: (-y / w * 0.5 + 0.5) * H, z: z / w };
+      }
+    };
+
+    // ── WebGL Shaders ──
+    const VS_SRC = `
+      attribute vec3 aPos;
+      attribute vec3 aNorm;
+      uniform mat4 uVP;
+      uniform mat4 uModel;
+      varying vec3 vNorm;
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 wp = uModel * vec4(aPos, 1.0);
+        vWorldPos = wp.xyz;
+        vNorm = mat3(uModel) * aNorm;
+        gl_Position = uVP * wp;
+      }
+    `;
+    const FS_SRC = `
+      precision mediump float;
+      varying vec3 vNorm;
+      varying vec3 vWorldPos;
+      uniform vec3 uColor;
+      uniform vec3 uEmissive;
+      uniform float uAlpha;
+      uniform vec3 uLightDir;
+      uniform vec3 uFogColor;
+      uniform float uFogNear;
+      uniform float uFogFar;
+      uniform vec3 uCamPos;
+      void main() {
+        vec3 n = normalize(vNorm);
+        vec3 l = normalize(uLightDir);
+        float diff = max(dot(n, l), 0.0);
+        float hemi = 0.5 + 0.5 * n.y;
+        vec3 ambient = mix(vec3(0.10, 0.10, 0.14), vec3(0.32, 0.30, 0.28), hemi);
+        vec3 viewDir = normalize(uCamPos - vWorldPos);
+        float rim = pow(1.0 - max(dot(n, viewDir), 0.0), 3.0) * 0.22;
+        vec3 lit = uColor * (ambient + diff * 0.85) + uEmissive + vec3(rim) * (uEmissive + uColor * 0.4);
+        float dist = length(uCamPos - vWorldPos);
+        float fog = clamp((dist - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);
+        vec3 finalCol = mix(lit, uFogColor, fog);
+        gl_FragColor = vec4(finalCol, uAlpha);
+      }
+    `;
+
+    let prog, loc = {};
+    const meshes = {};
+
+    function initGL() {
+      if (!gl) return;
+      function compile(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+        return s;
+      }
+      prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS_SRC));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS_SRC));
+      gl.linkProgram(prog);
+      gl.useProgram(prog);
+
+      loc.aPos = gl.getAttribLocation(prog, 'aPos');
+      loc.aNorm = gl.getAttribLocation(prog, 'aNorm');
+      ['uVP', 'uModel', 'uColor', 'uEmissive', 'uAlpha', 'uLightDir', 'uFogColor', 'uFogNear', 'uFogFar', 'uCamPos']
+        .forEach(k => loc[k] = gl.getUniformLocation(prog, k));
+
+      gl.enable(gl.DEPTH_TEST);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+      meshes.box = makeMesh(buildBox());
+      meshes.sphere = makeMesh(buildSphere(14, 10));
+      meshes.cyl = makeMesh(buildCylinder(12));
+      meshes.cone = makeMesh(buildCone(12));
+      meshes.torus = makeMesh(buildTorus(24, 8, 1.0, 0.09));
+      meshes.diamond = makeMesh(buildDiamond());
+    }
+
+    function makeMesh({ pos, norm, idx }) {
+      const pb = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, pb);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
+      const nb = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, nb);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(norm), gl.STATIC_DRAW);
+      const ib = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+      return { pb, nb, ib, count: idx.length };
+    }
+
+    function buildBox() {
+      const p = [], n = [], i = [];
+      const faces = [
+        [[0, 0, 1], [-.5, -.5, .5], [.5, -.5, .5], [.5, .5, .5], [-.5, .5, .5]],
+        [[0, 0, -1], [.5, -.5, -.5], [-.5, -.5, -.5], [-.5, .5, -.5], [.5, .5, -.5]],
+        [[1, 0, 0], [.5, -.5, .5], [.5, -.5, -.5], [.5, .5, -.5], [.5, .5, .5]],
+        [[-1, 0, 0], [-.5, -.5, -.5], [-.5, -.5, .5], [-.5, .5, .5], [-.5, .5, -.5]],
+        [[0, 1, 0], [-.5, .5, .5], [.5, .5, .5], [.5, .5, -.5], [-.5, .5, -.5]],
+        [[0, -1, 0], [-.5, -.5, -.5], [.5, -.5, -.5], [.5, -.5, .5], [-.5, -.5, .5]],
+      ];
+      faces.forEach((f, fi) => {
+        const base = fi * 4;
+        for (let k = 1; k <= 4; k++) { p.push(...f[k]); n.push(...f[0]); }
+        i.push(base, base + 1, base + 2, base, base + 2, base + 3);
+      });
+      return { pos: p, norm: n, idx: i };
+    }
+
+    function buildSphere(seg, ring) {
+      const p = [], n = [], idx = [];
+      for (let y = 0; y <= ring; y++) {
+        const v = y / ring * Math.PI, sy = Math.sin(v), cy = Math.cos(v);
+        for (let x = 0; x <= seg; x++) {
+          const u = x / seg * Math.PI * 2, sx = Math.sin(u), cx = Math.cos(u);
+          const nx = cx * sy, ny = cy, nz = sx * sy;
+          p.push(nx * 0.5, ny * 0.5, nz * 0.5);
+          n.push(nx, ny, nz);
+        }
+      }
+      for (let y = 0; y < ring; y++) {
+        for (let x = 0; x < seg; x++) {
+          const a = y * (seg + 1) + x, b = a + seg + 1;
+          idx.push(a, b, a + 1, b, b + 1, a + 1);
+        }
+      }
+      return { pos: p, norm: n, idx };
+    }
+
+    function buildCylinder(seg) {
+      const p = [], n = [], idx = [];
+      for (let x = 0; x <= seg; x++) {
+        const a = x / seg * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+        p.push(c * 0.5, -0.5, s * 0.5, c * 0.5, 0.5, s * 0.5);
+        n.push(c, 0, s, c, 0, s);
+      }
+      for (let x = 0; x < seg; x++) {
+        const a = x * 2;
+        idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+      }
+      const topC = p.length / 3;
+      p.push(0, 0.5, 0); n.push(0, 1, 0);
+      for (let x = 0; x <= seg; x++) {
+        const a = x / seg * Math.PI * 2;
+        p.push(Math.cos(a) * 0.5, 0.5, Math.sin(a) * 0.5); n.push(0, 1, 0);
+      }
+      for (let x = 0; x < seg; x++) idx.push(topC, topC + 1 + x + 1, topC + 1 + x);
+      return { pos: p, norm: n, idx };
+    }
+
+    function buildCone(seg) {
+      const p = [], n = [], idx = [];
+      for (let x = 0; x <= seg; x++) {
+        const a = x / seg * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+        p.push(c * 0.5, -0.5, s * 0.5, 0, 0.5, 0);
+        n.push(c * 0.89, 0.45, s * 0.89, c * 0.89, 0.45, s * 0.89);
+      }
+      for (let x = 0; x < seg; x++) {
+        const a = x * 2;
+        idx.push(a, a + 2, a + 1);
+      }
+      return { pos: p, norm: n, idx };
+    }
+
+    function buildTorus(seg, tube, R, r) {
+      const p = [], n = [], idx = [];
+      for (let j = 0; j <= seg; j++) {
+        const u = j / seg * Math.PI * 2, cu = Math.cos(u), su = Math.sin(u);
+        for (let i = 0; i <= tube; i++) {
+          const v = i / tube * Math.PI * 2, cv = Math.cos(v), sv = Math.sin(v);
+          const x = (R + r * cv) * cu, y = r * sv, z = (R + r * cv) * su;
+          p.push(x, y, z);
+          n.push(cv * cu, sv, cv * su);
+        }
+      }
+      for (let j = 0; j < seg; j++) {
+        for (let i = 0; i < tube; i++) {
+          const a = j * (tube + 1) + i, b = a + tube + 1;
+          idx.push(a, b, a + 1, b, b + 1, a + 1);
+        }
+      }
+      return { pos: p, norm: n, idx };
+    }
+
+    function buildDiamond() {
+      const p = [0, .6, 0, .4, 0, 0, 0, 0, .4, -.4, 0, 0, 0, 0, -.4, 0, -.6, 0];
+      const n = [0, 1, 0, 1, 0, 0, 0, 0, 1, -1, 0, 0, 0, 0, -1, 0, -1, 0];
+      const idx = [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1, 5, 2, 1, 5, 3, 2, 5, 4, 3, 5, 1, 4];
+      return { pos: p, norm: n, idx };
+    }
+
+    let boundMesh = null;
+    function drawMesh(mesh, pos, rot, scl, color, emissive = [0, 0, 0], alpha = 1) {
+      if (!gl || !mesh) return;
+      if (boundMesh !== mesh) {
+        boundMesh = mesh;
+        gl.bindBuffer(gl.ARRAY_BUFFER, mesh.pb);
+        gl.enableVertexAttribArray(loc.aPos);
+        gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, mesh.nb);
+        gl.enableVertexAttribArray(loc.aNorm);
+        gl.vertexAttribPointer(loc.aNorm, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.ib);
+      }
+      gl.uniformMatrix4fv(loc.uModel, false, M4.trs(pos, rot, scl));
+      gl.uniform3fv(loc.uColor, color);
+      gl.uniform3fv(loc.uEmissive, emissive);
+      gl.uniform1f(loc.uAlpha, alpha);
+      gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+    }
+
+    function beginFrame3D(clearCol, fogCol, fogNear, fogFar, lightDir, eye, target) {
+      boundMesh = null;
+      gl.clearColor(clearCol[0], clearCol[1], clearCol[2], 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      const proj = M4.persp(55 * Math.PI / 180, W / H, 0.2, 220);
+      const view = M4.lookAt(eye, target, [0, 1, 0]);
+      const vp = M4.mul(proj, view);
+      gl.uniformMatrix4fv(loc.uVP, false, vp);
+      gl.uniform3fv(loc.uLightDir, lightDir);
+      gl.uniform3fv(loc.uFogColor, fogCol);
+      gl.uniform1f(loc.uFogNear, fogNear);
+      gl.uniform1f(loc.uFogFar, fogFar);
+      gl.uniform3fv(loc.uCamPos, eye);
+      return vp;
+    }
+
+    initGL();
+
+    // ═══════════════════════════════════════════════════════
+    // GLOBALS & STATE
+    // ═══════════════════════════════════════════════════════
+    let scene = 'menu'; // menu | earth | facility | spacecraft | paradox | ending
+    let time = 0;
+    let gameSpeed = 1.5; // Default fast & snappy!
+    const SPEED_STEPS = [1.0, 1.5, 2.0];
+    let speedIdx = 1;
+
+    // 3D Player & Camera state
+    let pPos = { x: 0, y: 0, z: 4 };
+    let pYaw = Math.PI;
+    let pWalkPhase = 0;
+    let pMoving = false;
+    let pSprinting = false;
+    let camYaw = 0;
+    let camPitch = 0.28;
+    let camDist = 7.5;
+    let camEye = [0, 4, 10];
+    let camTarget = [0, 1.2, 0];
+    let currentVP = M4.ident();
+
+    let keys = {};
+    let dlgActive = false;
+    let puzzleOpen = false;
+    let anomalyActivated = false;
+    let memory = { future_vision: '', daughter_promise: '' };
+    let flags = new Set();
+    let currentObjective = 0;
+    let introSkip = false;
+
+    const OBJECTIVES = [
+      { title: 'THE LAST HARVEST', desc: 'Explore the 3D homestead, then talk to Maya by the farmhouse.' },
+      { title: 'THE FAMILY', desc: 'Speak with Maya before departing.' },
+      { title: 'THE EXPEDITION', desc: 'Head to the Utility Rover to reach the Research Facility.' },
+      { title: 'THE DISCOVERY', desc: 'Read Signal Log #412, then calibrate the Array Console.' },
+      { title: 'HARMONIC ALIGNMENT', desc: 'Calibrate frequency, phase, and gain to stabilize the bridge.' },
+      { title: 'THE DEPARTURE', desc: 'Enter the Launch Airlock to board Aether-IV.' },
+      { title: 'IGNITION WINDOW', desc: 'Strap into the Pilot Seat and launch Aether-IV.' },
+      { title: 'THE PARADOX MARKET', desc: 'Explore the 3D portals along the cosmic causeway.' },
+      { title: 'THE FORMLESS ONE', desc: 'Approach the central dais and address The Formless One.' },
+    ];
+
+    function setObjective(n) {
+      currentObjective = n;
+      if (n < OBJECTIVES.length) {
+        document.getElementById('hud-title').textContent = OBJECTIVES[n].title;
+        document.getElementById('hud-desc').textContent = OBJECTIVES[n].desc;
+      }
+    }
+
+    function cycleSpeed() {
+      speedIdx = (speedIdx + 1) % SPEED_STEPS.length;
+      gameSpeed = SPEED_STEPS[speedIdx];
+      document.getElementById('speed-btn').textContent = `SPEED: ${gameSpeed.toFixed(1)}x [TAB]`;
+    }
+
+    function resetCamera() {
+      camYaw = 0;
+      camPitch = 0.28;
+      camDist = 7.5;
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // WEB AUDIO — Procedural Synthesis
+    // ═══════════════════════════════════════════════════════
+    let audioCtx = null;
+    let masterGain, musicGain, sfxGain;
+    let activeMusic = null;
+    let activeAmbient = null;
+
+    function ensureAudio() {
+      if (audioCtx) return;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      masterGain = audioCtx.createGain(); masterGain.gain.value = 0.85;
+      musicGain = audioCtx.createGain(); musicGain.gain.value = 0.55;
+      sfxGain = audioCtx.createGain(); sfxGain.gain.value = 0.9;
+      musicGain.connect(masterGain);
+      sfxGain.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+    }
+
+    function stopMusic() {
+      if (activeMusic) { try { activeMusic.stop(); } catch (e) { } activeMusic = null; }
+      if (activeAmbient) { try { activeAmbient.stop(); } catch (e) { } activeAmbient = null; }
+    }
+
+    function playDroneMusic(scene_name) {
+      ensureAudio();
+      stopMusic();
+      const sr = audioCtx.sampleRate, dur = 12, frames = sr * dur;
+      const buf = audioCtx.createBuffer(1, frames, sr);
+      const data = buf.getChannelData(0);
+
+      if (scene_name === 'earth') {
+        const freqs = [146.83, 220, 261.63, 349.23, 185];
+        for (let i = 0; i < frames; i++) {
+          let t = i / sr, v = 0, env = Math.sin(Math.PI * t / dur) ** 0.5;
+          for (let f of freqs) v += 0.18 * Math.sin(2 * Math.PI * f * t) * (0.6 + 0.4 * Math.sin(2 * Math.PI * 0.3 * t));
+          data[i] = Math.max(-0.9, Math.min(0.9, v * env * 0.9));
+        }
+      } else if (scene_name === 'facility') {
+        const freqs = [55, 82.41, 110, 165];
+        for (let i = 0; i < frames; i++) {
+          let t = i / sr, v = 0;
+          for (let f of freqs) v += 0.2 * Math.sin(2 * Math.PI * f * t) * (0.65 + 0.35 * Math.sin(2 * Math.PI * 0.22 * t));
+          v += 0.12 * Math.sin(2 * Math.PI * 587 * (t % 3) / 3) * Math.exp(-((t % 3) / 3) * 3.5);
+          data[i] = Math.max(-0.9, Math.min(0.9, v));
+        }
+      } else if (scene_name === 'paradox') {
+        const freqs = [69.3, 138.59, 207.65, 329.63, 415.3];
+        for (let i = 0; i < frames; i++) {
+          let t = i / sr, v = 0;
+          for (let j = 0; j < freqs.length; j++) {
+            let det = 1 + 0.003 * Math.sin(2 * Math.PI * (0.1 + j * 0.03) * t);
+            let sw = 0.6 + 0.4 * Math.sin(2 * Math.PI * (0.08 + j * 0.02) * t + j);
+            v += (0.22 / (1 + j * 0.2)) * sw * Math.sin(2 * Math.PI * freqs[j] * det * t);
+          }
+          data[i] = Math.max(-0.9, Math.min(0.9, v * 0.8));
+        }
+      } else {
+        for (let i = 0; i < frames; i++) {
+          let t = i / sr;
+          data[i] = 0.3 * Math.sin(2 * Math.PI * 55 * t) + 0.15 * Math.sin(2 * Math.PI * 110 * t);
+        }
+      }
+      for (let i = 0; i < Math.min(sr, frames); i++) { data[i] *= i / sr; data[frames - 1 - i] *= i / sr; }
+      activeMusic = audioCtx.createBufferSource();
+      activeMusic.buffer = buf; activeMusic.loop = true;
+      activeMusic.connect(musicGain); activeMusic.start();
+    }
+
+    function playWind() {
+      ensureAudio();
+      if (activeAmbient) return;
+      const sr = audioCtx.sampleRate, dur = 8, frames = sr * dur;
+      const buf = audioCtx.createBuffer(1, frames, sr);
+      const d = buf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < frames; i++) {
+        let t = i / sr, w = Math.random() * 2 - 1;
+        b0 = 0.992 * b0 + w * 0.08; b1 = 0.96 * b1 + b0 * 0.15; b2 = 0.88 * b2 + b1 * 0.22;
+        let g = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(2 * Math.PI * 0.22 * t));
+        d[i] = Math.max(-0.85, Math.min(0.85, b2 * g * 1.5));
+      }
+      activeAmbient = audioCtx.createBufferSource();
+      activeAmbient.buffer = buf; activeAmbient.loop = true;
+      const g = audioCtx.createGain(); g.gain.value = 0.3;
+      activeAmbient.connect(g); g.connect(masterGain); activeAmbient.start();
+    }
+
+    function stopAmbient() { if (activeAmbient) { try { activeAmbient.stop(); } catch (e) { } activeAmbient = null; } }
+
+    function playSfx(type) {
+      ensureAudio();
+      const sr = audioCtx.sampleRate;
+      let frames, data, buf;
+      if (type === 'click') {
+        frames = Math.floor(sr * 0.1); buf = audioCtx.createBuffer(1, frames, sr);
+        data = buf.getChannelData(0);
+        for (let i = 0; i < frames; i++) { let t = i / sr; data[i] = (0.5 * Math.sin(2 * Math.PI * 880 * t) + 0.3 * Math.sin(2 * Math.PI * 1320 * t)) * Math.exp(-t * 42) * 0.45; }
+      } else if (type === 'beep') {
+        frames = Math.floor(sr * 0.2); buf = audioCtx.createBuffer(1, frames, sr);
+        data = buf.getChannelData(0);
+        for (let i = 0; i < frames; i++) { let t = i / sr; data[i] = 0.6 * Math.sin(2 * Math.PI * 1046.5 * t) * Math.exp(-t * 15); }
+      } else if (type === 'lock') {
+        frames = Math.floor(sr * 1.2); buf = audioCtx.createBuffer(1, frames, sr);
+        data = buf.getChannelData(0);
+        for (let i = 0; i < frames; i++) {
+          let t = i / sr, f = t < 0.15 ? 440 : t < 0.35 ? 659.25 : 880;
+          data[i] = (0.5 * Math.sin(2 * Math.PI * f * t) + 0.25 * Math.sin(2 * Math.PI * 1318.5 * t)) * Math.exp(-t * 2.5) * 0.6;
+        }
+      } else if (type === 'engine') {
+        frames = Math.floor(sr * 3.5); buf = audioCtx.createBuffer(1, frames, sr);
+        data = buf.getChannelData(0);
+        let lp2 = 0;
+        for (let i = 0; i < frames; i++) {
+          let t = i / sr, ramp = Math.min(1, t / 1.2);
+          lp2 = 0.92 * lp2 + 0.08 * (Math.random() * 2 - 1);
+          let sub = Math.sin(2 * Math.PI * (42 + 30 * ramp) * t);
+          data[i] = Math.max(-0.9, Math.min(0.9, (lp2 * 2.2 + sub * 0.45) * (0.25 + 0.75 * ramp) * 0.75));
+        }
+      } else if (type === 'formless') {
+        frames = Math.floor(sr * 2.8); buf = audioCtx.createBuffer(1, frames, sr);
+        data = buf.getChannelData(0);
+        for (let i = 0; i < frames; i++) {
+          let t = i / sr, env = Math.sin(Math.PI * t / (frames / sr)) ** 0.5;
+          let s = 0.4 * Math.sin(2 * Math.PI * 48 * t) + 0.25 * Math.sin(2 * Math.PI * 72.3 * t) + 0.18 * Math.sin(2 * Math.PI * 193 * (t + 1.5 * Math.sin(2 * Math.PI * 0.7 * t)));
+          data[i] = s * env * 0.7;
+        }
+      } else if (type === 'step') {
+        frames = Math.floor(sr * 0.15); buf = audioCtx.createBuffer(1, frames, sr);
+        data = buf.getChannelData(0);
+        let lp3 = 0;
+        for (let i = 0; i < frames; i++) {
+          let t = i / sr, env = Math.exp(-t * 28) * (1 - Math.exp(-t * 180));
+          lp3 = 0.85 * lp3 + 0.15 * (Math.random() * 2 - 1);
+          data[i] = lp3 * env * 0.55;
+        }
+      }
+      const src = audioCtx.createBufferSource(); src.buffer = buf;
+      src.connect(sfxGain); src.start();
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // 3D ARTICULATED CHARACTER ANIMATION
+    // ═══════════════════════════════════════════════════════
+    function drawCharacter3D(x, y, z, yaw, scale, walkPhase, isMoving, isSprinting, suitCol, accentCol, waveArm = false) {
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const bob = isMoving ? Math.abs(Math.sin(walkPhase)) * 0.1 * scale : Math.sin(time * 2.2) * 0.025 * scale;
+      const stride = isMoving ? Math.sin(walkPhase) * (isSprinting ? 0.75 : 0.5) : 0;
+      const armSwing = isMoving ? -stride * 0.85 : Math.sin(time * 1.8) * 0.04;
+
+      function localOff(lx, ly, lz) {
+        return [x + lx * cy + lz * sy, y + ly + bob, z - lx * sy + lz * cy];
+      }
+
+      // Shadow disc on ground
+      drawMesh(meshes.cyl, [x, y + 0.02, z], [0, 0, 0], [0.9 * scale, 0.02, 0.9 * scale], [0.05, 0.04, 0.04], [0, 0, 0], 0.45);
+
+      // Left & Right Legs (articulated hip pivot)
+      const legL = localOff(-0.16 * scale, 0.45 * scale, Math.sin(stride) * 0.18 * scale);
+      const legR = localOff(0.16 * scale, 0.45 * scale, -Math.sin(stride) * 0.18 * scale);
+      drawMesh(meshes.cyl, legL, [stride, yaw, 0], [0.18 * scale, 0.85 * scale, 0.18 * scale], suitCol);
+      drawMesh(meshes.cyl, legR, [-stride, yaw, 0], [0.18 * scale, 0.85 * scale, 0.18 * scale], suitCol);
+
+      // Torso
+      drawMesh(meshes.box, localOff(0, 1.15 * scale, 0), [isMoving ? 0.08 : 0, yaw, 0], [0.46 * scale, 0.68 * scale, 0.28 * scale], suitCol);
+      // Chest/Collar Accent
+      drawMesh(meshes.box, localOff(0, 1.25 * scale, 0.02 * scale), [0, yaw, 0], [0.32 * scale, 0.22 * scale, 0.3 * scale], accentCol, [accentCol[0] * 0.15, accentCol[1] * 0.15, accentCol[2] * 0.15]);
+
+      // Arms
+      const armL = localOff(-0.33 * scale, 1.12 * scale, Math.sin(armSwing) * 0.14 * scale);
+      const armRRot = waveArm ? -2.3 + Math.sin(time * 6) * 0.35 : -armSwing;
+      const armR = localOff(0.33 * scale, waveArm ? 1.45 * scale : 1.12 * scale, waveArm ? 0.1 * scale : -Math.sin(armSwing) * 0.14 * scale);
+      drawMesh(meshes.cyl, armL, [armSwing, yaw, 0.08], [0.14 * scale, 0.62 * scale, 0.14 * scale], suitCol);
+      drawMesh(meshes.cyl, armR, [armRRot, yaw, -0.08], [0.14 * scale, 0.62 * scale, 0.14 * scale], suitCol);
+
+      // Head
+      const headBob = Math.sin(time * 2.5) * 0.02;
+      drawMesh(meshes.sphere, localOff(0, 1.72 * scale, 0), [headBob, yaw, 0], [0.34 * scale, 0.38 * scale, 0.34 * scale], [0.85, 0.70, 0.58]);
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // 3D PARTICLE & PROP DATA
+    // ═══════════════════════════════════════════════════════
+    let stars3D = [];
+    let dust3D = [];
+    let cornStalks = [];
+    let monoliths3D = [];
+
+    function initStars3D(n = 260) {
+      stars3D = [];
+      for (let i = 0; i < n; i++) {
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const r = 65 + Math.random() * 45;
+        stars3D.push({
+          x: r * Math.sin(phi) * Math.cos(theta),
+          y: r * Math.cos(phi),
+          z: r * Math.sin(phi) * Math.sin(theta),
+          s: 0.15 + Math.random() * 0.35,
+          b: Math.random() * 6.28
+        });
+      }
+    }
+
+    function initDust3D(n = 85) {
+      dust3D = [];
+      for (let i = 0; i < n; i++) {
+        dust3D.push({
+          x: (Math.random() - 0.5) * 34,
+          y: 0.4 + Math.random() * 6.5,
+          z: (Math.random() - 0.5) * 34,
+          vx: 1.5 + Math.random() * 2.0,
+          s: 0.06 + Math.random() * 0.08
+        });
+      }
+    }
+
+    function initCorn3D() {
+      cornStalks = [];
+      for (let gx = -12; gx <= 4; gx += 1.6) {
+        for (let gz = -14; gz <= 10; gz += 1.8) {
+          if (Math.abs(gx - (-4)) < 1.8 && Math.abs(gz - 2) < 1.8) continue;
+          cornStalks.push({
+            x: gx + (Math.random() - 0.5) * 0.5,
+            z: gz + (Math.random() - 0.5) * 0.5,
+            h: 1.6 + Math.random() * 0.9,
+            phase: gx * 0.4 + gz * 0.3
+          });
+        }
+      }
+    }
+
+    function initMonoliths3D() {
+      monoliths3D = [
+        { x: -12, y: 4, z: -8, sx: 1.6, sy: 9, sz: 1.6, rx: 0.15, rz: 0.2, col: [0.12, 0.15, 0.25], em: [0.05, 0.12, 0.28] },
+        { x: 12, y: 5, z: -10, sx: 1.4, sy: 11, sz: 1.4, rx: -0.1, rz: -0.22, col: [0.22, 0.18, 0.1], em: [0.25, 0.18, 0.05] },
+        { x: -16, y: 7, z: -22, sx: 2.2, sy: 13, sz: 2.2, rx: 0.2, rz: -0.12, col: [0.1, 0.12, 0.2], em: [0.05, 0.2, 0.3] },
+        { x: 16, y: 6, z: -24, sx: 2.0, sy: 12, sz: 2.0, rx: -0.18, rz: 0.14, col: [0.25, 0.2, 0.12], em: [0.28, 0.2, 0.06] },
+        { x: -9, y: 9, z: -32, sx: 1.5, sy: 7, sz: 1.5, rx: 0.3, rz: 0.25, col: [0.15, 0.15, 0.25], em: [0.15, 0.1, 0.3] },
+        { x: 9, y: 8.5, z: -32, sx: 1.5, sy: 7.5, sz: 1.5, rx: -0.25, rz: -0.3, col: [0.2, 0.25, 0.22], em: [0.08, 0.25, 0.2] },
+      ];
+    }
+
+    initStars3D();
+    initDust3D();
+    initCorn3D();
+    initMonoliths3D();
+
+    // ═══════════════════════════════════════════════════════
+    // 3D INTERACTION MARKER SYSTEM
+    // ═══════════════════════════════════════════════════════
+    let activeZones = [];
+
+    function draw3DBeacon(x, y, z, color) {
+      const bob = Math.sin(time * 4) * 0.18;
+      drawMesh(meshes.diamond, [x, y + bob, z], [0, time * 2.2, 0], [0.45, 0.55, 0.45], color, [color[0] * 0.7, color[1] * 0.7, color[2] * 0.7], 0.9);
+    }
+
+    function render2DOverlay() {
+      hctx.clearRect(0, 0, W, H);
+      if (scene === 'menu' || dlgActive || puzzleOpen || launching) return;
+
+      let nearest = null;
+      let bestDist = Infinity;
+
+      for (const z of activeZones) {
+        const d = Math.hypot(pPos.x - z.x, pPos.z - z.z);
+        if (d < z.radius && d < bestDist) {
+          bestDist = d;
+          nearest = z;
+        }
+        // Subtle distant world marker
+        const sp = M4.project(currentVP, [z.x, z.y + 1.8, z.z]);
+        if (sp && sp.z > -1 && sp.z < 1) {
+          const isNear = (z === nearest);
+          hctx.save();
+          if (isNear) {
+            hctx.fillStyle = 'rgba(4, 8, 14, 0.88)';
+            const txt = `[E] ${z.label}`;
+            hctx.font = `bold ${Math.max(13, Math.floor(H * 0.019))}px Georgia`;
+            const tw = hctx.measureText(txt).width + 28;
+            hctx.fillRect(sp.x - tw / 2, sp.y - 34, tw, 30);
+            hctx.strokeStyle = z.colorCss || '#f2ca74';
+            hctx.lineWidth = 1.5;
+            hctx.strokeRect(sp.x - tw / 2, sp.y - 34, tw, 30);
+            hctx.fillStyle = z.colorCss || '#f2ca74';
+            hctx.textAlign = 'center';
+            hctx.fillText(txt, sp.x, sp.y - 14);
+          } else {
+            hctx.fillStyle = 'rgba(242, 202, 116, 0.65)';
+            hctx.font = `${Math.max(11, Math.floor(H * 0.014))}px monospace`;
+            hctx.textAlign = 'center';
+            hctx.fillText(z.shortLabel || z.label, sp.x, sp.y - 10);
+          }
+          hctx.restore();
+        }
+      }
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // 3D SCENE RENDERERS
+    // ═══════════════════════════════════════════════════════
+    function updateCamera(dt) {
+      let desiredTarget = [pPos.x, pPos.y + 1.35, pPos.z];
+      let desiredEye = [
+        pPos.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist,
+        pPos.y + 1.4 + Math.sin(camPitch) * camDist,
+        pPos.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist
+      ];
+
+      // Cinematic close-up during Maya dialogue
+      if (scene === 'earth' && dlgActive && Math.hypot(pPos.x - 6, pPos.z - (-3)) < 6) {
+        desiredTarget = [5.5, 1.3, -3.5];
+        desiredEye = [2.5, 2.2, 0.8];
+      }
+      // Cinematic angle during Formless One dialogue
+      if (scene === 'paradox' && dlgActive && flags.has('formless_met')) {
+        desiredTarget = [0, 3.8, -14];
+        desiredEye = [0, 2.4, -2.5];
+      }
+
+      const lerp = 1 - Math.exp(-8 * dt * gameSpeed);
+      for (let i = 0; i < 3; i++) {
+        camEye[i] += (desiredEye[i] - camEye[i]) * lerp;
+        camTarget[i] += (desiredTarget[i] - camTarget[i]) * lerp;
+      }
+    }
+
+    function renderEarth3D(dt) {
+      currentVP = beginFrame3D(
+        [0.42, 0.26, 0.14],
+        [0.52, 0.34, 0.18],
+        14, 58,
+        [-0.5, 0.65, 0.4],
+        camEye, camTarget
+      );
+
+      // Ground plane
+      drawMesh(meshes.box, [0, -0.25, -4], [0, 0, 0], [80, 0.5, 80], [0.36, 0.22, 0.10]);
+
+      // Swaying 3D Cornfield
+      for (const c of cornStalks) {
+        const swayX = Math.sin(time * 2.4 + c.phase) * 0.16;
+        const swayZ = Math.cos(time * 1.9 + c.phase) * 0.08;
+        drawMesh(meshes.cone, [c.x + swayX * 0.4, c.h * 0.5, c.z], [swayZ, 0, swayX], [0.22, c.h, 0.22], [0.55, 0.42, 0.14]);
+      }
+
+      // Farmhouse (at x=7, z=-6)
+      drawMesh(meshes.box, [7, 2.0, -6.5], [0, 0, 0], [5.8, 4.0, 4.8], [0.26, 0.19, 0.13]);
+      // Pitched Roof
+      drawMesh(meshes.cone, [7, 5.1, -6.5], [0, Math.PI / 4, 0], [7.2, 2.4, 6.2], [0.16, 0.11, 0.08]);
+      // Warm Glowing Window & Door
+      drawMesh(meshes.box, [5.6, 2.1, -4.05], [0, 0, 0], [1.1, 1.1, 0.12], [0.95, 0.72, 0.28], [0.85, 0.55, 0.12]);
+      drawMesh(meshes.box, [7.2, 1.3, -4.05], [0, 0, 0], [1.0, 2.4, 0.12], [0.18, 0.11, 0.07]);
+      // Rusty Silo
+      drawMesh(meshes.cyl, [2.8, 3.2, -7.5], [0, 0, 0], [2.2, 6.4, 2.2], [0.32, 0.23, 0.17]);
+      drawMesh(meshes.sphere, [2.8, 6.4, -7.5], [0, 0, 0], [2.2, 1.5, 2.2], [0.35, 0.25, 0.18]);
+
+      // Utility Rover (at x=11.5, z=2.5)
+      drawMesh(meshes.box, [11.5, 0.8, 2.5], [0, -0.3, 0], [2.2, 0.9, 3.8], [0.28, 0.32, 0.38]);
+      drawMesh(meshes.box, [11.5, 1.45, 2.1], [0, -0.3, 0], [1.9, 0.7, 1.8], [0.20, 0.25, 0.32]);
+      // Rover headlights
+      drawMesh(meshes.box, [11.0, 0.85, 4.35], [0, -0.3, 0], [0.35, 0.2, 0.15], [1, 0.9, 0.6], [0.9, 0.8, 0.4]);
+      drawMesh(meshes.box, [12.0, 0.85, 4.35], [0, -0.3, 0], [0.35, 0.2, 0.15], [1, 0.9, 0.6], [0.9, 0.8, 0.4]);
+      // Rover wheels
+      for (const wx of [-1.15, 1.15]) for (const wz of [-1.2, 1.2]) {
+        drawMesh(meshes.cyl, [11.5 + wx, 0.4, 2.5 + wz], [0, 0, Math.PI / 2], [0.75, 0.35, 0.75], [0.08, 0.08, 0.09]);
+      }
+
+      // Maya (3D animated child near farmhouse porch)
+      const mayaYaw = Math.atan2(pPos.x - 6.2, pPos.z - (-3.0));
+      drawCharacter3D(6.2, 0, -3.0, mayaYaw, 0.68, time * 2, false, false, [0.62, 0.38, 0.28], [0.92, 0.76, 0.35], !flags.has('talked_to_maya'));
+
+      // Aris (Player)
+      drawCharacter3D(pPos.x, 0, pPos.z, pYaw, 1.0, pWalkPhase, pMoving, pSprinting, [0.22, 0.26, 0.32], [0.85, 0.65, 0.30]);
+
+      // 3D Dust Particles
+      for (const d of dust3D) {
+        d.x += d.vx * dt * gameSpeed;
+        if (d.x > 18) d.x = -18;
+        drawMesh(meshes.box, [d.x, d.y + Math.sin(time + d.z) * 0.2, d.z], [time, time * 0.7, 0], [d.s, d.s, d.s], [0.8, 0.6, 0.35], [0.2, 0.12, 0.05], 0.5);
+      }
+
+      // Active 3D Interaction Zones
+      activeZones = [];
+      if (!flags.has('inspect_corn')) {
+        activeZones.push({ id: 'corn', x: -4, y: 0, z: 2, radius: 3.6, label: 'Inspect Blighted Corn', shortLabel: 'Corn Plot', colorCss: '#f2ca74' });
+        draw3DBeacon(-4, 2.3, 2, [0.95, 0.78, 0.4]);
+      }
+      activeZones.push({ id: 'maya', x: 6.2, y: 0, z: -3.0, radius: 3.8, label: 'Talk to Maya', shortLabel: 'Maya', colorCss: '#f2ca74' });
+      if (!flags.has('talked_to_maya')) draw3DBeacon(6.2, 2.2, -3.0, [0.95, 0.78, 0.4]);
+
+      activeZones.push({ id: 'rover', x: 11.5, y: 0, z: 2.5, radius: 4.2, label: 'Drive Rover → Facility', shortLabel: 'Utility Rover', colorCss: '#4dd8ff' });
+      if (flags.has('talked_to_maya')) draw3DBeacon(11.5, 2.5, 2.5, [0.3, 0.85, 1.0]);
+    }
+
+    function renderFacility3D(dt) {
+      currentVP = beginFrame3D(
+        [0.03, 0.05, 0.08],
+        [0.03, 0.05, 0.09],
+        12, 55,
+        [0.2, 0.9, 0.3],
+        camEye, camTarget
+      );
+
+      // Floor & Ceiling
+      drawMesh(meshes.box, [0, -0.25, -4], [0, 0, 0], [26, 0.5, 30], [0.10, 0.13, 0.18]);
+      drawMesh(meshes.box, [0, 8.5, -4], [0, 0, 0], [26, 0.5, 30], [0.07, 0.09, 0.13]);
+
+      // Glowing Corridor Ribs
+      for (let z = -16; z <= 8; z += 4) {
+        drawMesh(meshes.box, [-11, 4, z], [0, 0, 0], [0.8, 8.5, 0.9], [0.14, 0.18, 0.25]);
+        drawMesh(meshes.box, [11, 4, z], [0, 0, 0], [0.8, 8.5, 0.9], [0.14, 0.18, 0.25]);
+        const pulse = 0.35 + 0.2 * Math.sin(time * 2 + z);
+        drawMesh(meshes.box, [-10.5, 4, z], [0, 0, 0], [0.12, 6.5, 0.2], [0.2, 0.7, 1.0], [0.1 * pulse, 0.5 * pulse, 0.9 * pulse]);
+        drawMesh(meshes.box, [10.5, 4, z], [0, 0, 0], [0.12, 6.5, 0.2], [0.95, 0.75, 0.3], [0.8 * pulse, 0.5 * pulse, 0.1 * pulse]);
+      }
+
+      // Containment Pedestal & 3D Gravitational Anomaly Core (center: 0, -5)
+      drawMesh(meshes.cyl, [0, 0.4, -5], [0, 0, 0], [3.6, 0.8, 3.6], [0.14, 0.18, 0.24]);
+      const res = anomalyActivated ? 1 : getPuzzleResonance();
+      const coreScale = 1.3 + res * 0.45 + Math.sin(time * 3) * 0.06;
+      const coreCol = res > 0.9 ? [1.0, 0.85, 0.35] : [0.25, 0.75, 1.0];
+      drawMesh(meshes.sphere, [0, 3.2, -5], [0, time, 0], [coreScale, coreScale, coreScale], coreCol, coreCol);
+
+      // 3 Orthogonally Rotating 3D Torus Rings
+      const sp = 1 + res * 1.5;
+      drawMesh(meshes.torus, [0, 3.2, -5], [time * 0.9 * sp, time * 0.5, 0], [1.6, 1.6, 1.6], [0.95, 0.78, 0.35], [0.6, 0.45, 0.1]);
+      drawMesh(meshes.torus, [0, 3.2, -5], [Math.PI / 3, time * 1.2 * sp, time * 0.4], [2.1, 2.1, 2.1], [0.25, 0.8, 1.0], [0.1, 0.5, 0.8]);
+      drawMesh(meshes.torus, [0, 3.2, -5], [time * 0.7, 0, time * 1.4 * sp], [2.6, 2.6, 2.6], [0.95, 0.78, 0.35], [0.4, 0.3, 0.1]);
+
+      // Signal Log Terminal (left: x=-6, z=-3)
+      drawMesh(meshes.box, [-6, 1.0, -3], [0, 0.4, 0], [1.4, 2.0, 1.0], [0.14, 0.18, 0.24]);
+      drawMesh(meshes.box, [-5.8, 1.65, -2.5], [-0.4, 0.4, 0], [1.1, 0.7, 0.1], [0.95, 0.78, 0.35], [0.6, 0.45, 0.1]);
+
+      // Array Console (right: x=6, z=-3)
+      drawMesh(meshes.box, [6, 1.0, -3], [0, -0.4, 0], [1.6, 2.0, 1.1], [0.14, 0.18, 0.24]);
+      drawMesh(meshes.box, [5.8, 1.65, -2.5], [-0.4, -0.4, 0], [1.3, 0.8, 0.1], [0.25, 0.8, 1.0], [0.15, 0.55, 0.8]);
+
+      // Launch Bay Airlock (back: x=0, z=-15)
+      const airCol = anomalyActivated ? [0.95, 0.78, 0.35] : [0.2, 0.24, 0.3];
+      const airEm = anomalyActivated ? [0.5, 0.38, 0.1] : [0, 0, 0];
+      drawMesh(meshes.box, [0, 2.5, -15.5], [0, 0, 0], [3.6, 5.0, 0.6], airCol, airEm);
+
+      // Player
+      drawCharacter3D(pPos.x, 0, pPos.z, pYaw, 1.0, pWalkPhase, pMoving, pSprinting, [0.25, 0.30, 0.38], [0.3, 0.8, 1.0]);
+
+      activeZones = [];
+      if (!flags.has('read_log')) {
+        activeZones.push({ id: 'log', x: -6, y: 0, z: -3, radius: 3.5, label: 'Read Signal Log #412', shortLabel: 'Signal Log', colorCss: '#f2ca74' });
+        draw3DBeacon(-6, 2.6, -3, [0.95, 0.78, 0.4]);
+      }
+      if (!anomalyActivated) {
+        activeZones.push({ id: 'console', x: 6, y: 0, z: -3, radius: 3.6, label: 'Calibrate Array Console', shortLabel: 'Array Console', colorCss: '#4dd8ff' });
+        if (flags.has('read_log')) draw3DBeacon(6, 2.6, -3, [0.3, 0.85, 1.0]);
+      } else {
+        activeZones.push({ id: 'airlock', x: 0, y: 0, z: -14.5, radius: 4.0, label: 'Board Aether-IV', shortLabel: 'Launch Bay', colorCss: '#f2ca74' });
+        draw3DBeacon(0, 3.0, -14.5, [0.95, 0.78, 0.4]);
+      }
+    }
+
+    let launchTimer = 0, launching = false, launchPhase = 0;
+
+    function renderSpacecraft3D(dt) {
+      if (launchPhase >= 2) {
+        // Exterior 3D Rocket Launch through Space!
+        const shake = (Math.random() - 0.5) * 0.25;
+        const shipY = launchTimer * 6.5;
+        const extEye = [6 + shake, shipY - 1.5, 11 + shake];
+        const extTarget = [0, shipY + 1.5, 0];
+
+        currentVP = beginFrame3D([0.01, 0.01, 0.03], [0.01, 0.01, 0.03], 40, 140, [0.5, 0.8, 0.6], extEye, extTarget);
+
+        // 3D Starfield rushing past
+        for (const s of stars3D) {
+          const sy = ((s.y - shipY * 1.4 + 100) % 140) - 70;
+          drawMesh(meshes.box, [s.x * 0.5, sy, s.z * 0.5], [0, 0, 0], [0.12, 1.4, 0.12], [0.85, 0.92, 1.0], [0.7, 0.8, 1.0]);
+        }
+
+        // Distant Glowing 3D Orbital Rift ahead
+        drawMesh(meshes.torus, [0, shipY + 28, -4], [Math.PI / 2, time * 1.5, 0], [7.5, 7.5, 7.5], [0.95, 0.78, 0.35], [0.9, 0.7, 0.2]);
+        drawMesh(meshes.sphere, [0, shipY + 28, -4], [0, 0, 0], [5.5, 5.5, 5.5], [0.3, 0.7, 1.0], [0.2, 0.5, 0.9], 0.5);
+
+        // 3D Aether-IV Spacecraft
+        drawMesh(meshes.cyl, [0, shipY, 0], [0, time * 0.4, 0], [1.6, 5.0, 1.6], [0.78, 0.82, 0.88]);
+        drawMesh(meshes.cone, [0, shipY + 3.5, 0], [0, time * 0.4, 0], [1.65, 2.2, 1.65], [0.92, 0.78, 0.45]);
+        // Wings
+        drawMesh(meshes.box, [0, shipY - 1.4, 0], [0, time * 0.4, 0], [5.2, 1.2, 0.22], [0.35, 0.42, 0.52]);
+        drawMesh(meshes.box, [0, shipY - 1.4, 0], [0, time * 0.4 + Math.PI / 2, 0], [5.2, 1.2, 0.22], [0.35, 0.42, 0.52]);
+        // Animated 3D Thruster Plume
+        const flameH = 4.5 + Math.sin(time * 45) * 1.2;
+        drawMesh(meshes.cone, [0, shipY - 2.5 - flameH * 0.5, 0], [Math.PI, 0, 0], [1.4, flameH, 1.4], [1.0, 0.65, 0.15], [1.0, 0.55, 0.1], 0.9);
+        activeZones = [];
+        return;
+      }
+
+      // Cockpit Interior 3D
+      currentVP = beginFrame3D([0.02, 0.03, 0.06], [0.02, 0.03, 0.06], 20, 110, [0.2, 0.8, 0.4], camEye, camTarget);
+
+      // Stars & Orbital Rift visible through forward viewport
+      for (const s of stars3D) {
+        if (s.z < -8) drawMesh(meshes.sphere, [s.x * 0.6, s.y * 0.6 + 6, s.z], [0, 0, 0], [s.s, s.s, s.s], [0.9, 0.95, 1.0], [0.8, 0.85, 1.0]);
+      }
+      drawMesh(meshes.torus, [0, 6, -32], [0.3, time * 0.8, 0], [5.5, 5.5, 5.5], [0.95, 0.78, 0.35], [0.85, 0.65, 0.2]);
+      drawMesh(meshes.torus, [0, 6, -32], [-0.2, -time * 0.6, 0], [6.8, 6.8, 6.8], [0.3, 0.75, 1.0], [0.15, 0.45, 0.8], 0.6);
+
+      // Cockpit Deck & Hull Ribs
+      drawMesh(meshes.box, [0, -0.25, 0], [0, 0, 0], [14, 0.5, 14], [0.10, 0.13, 0.18]);
+      drawMesh(meshes.box, [-6.5, 3, 0], [0, 0, 0], [0.6, 6, 12], [0.14, 0.18, 0.25]);
+      drawMesh(meshes.box, [6.5, 3, 0], [0, 0, 0], [0.6, 6, 12], [0.14, 0.18, 0.25]);
+      // Forward Console
+      drawMesh(meshes.box, [0, 0.9, -4.2], [0, 0, 0], [8.5, 1.5, 1.5], [0.12, 0.16, 0.22]);
+      // Nav Panel (left) & Thruster Panel (right)
+      drawMesh(meshes.box, [-2.8, 1.75, -4.0], [-0.35, 0.2, 0], [1.8, 0.9, 0.12], [0.25, 0.75, 1.0], [0.15, 0.5, 0.8]);
+      drawMesh(meshes.box, [2.8, 1.75, -4.0], [-0.35, -0.2, 0], [1.8, 0.9, 0.12], [0.95, 0.75, 0.3], [0.7, 0.45, 0.1]);
+      // Pilot Seat (center)
+      drawMesh(meshes.box, [0, 0.8, -1.8], [0, 0, 0], [1.4, 1.6, 1.2], [0.18, 0.20, 0.26]);
+      drawMesh(meshes.box, [0, 1.8, -1.3], [0, 0, 0], [1.2, 1.4, 0.3], [0.24, 0.22, 0.20]);
+
+      // Player
+      drawCharacter3D(pPos.x, 0, pPos.z, pYaw, 1.0, pWalkPhase, pMoving, pSprinting, [0.28, 0.34, 0.42], [0.95, 0.75, 0.30]);
+
+      activeZones = [
+        { id: 'seat', x: 0, y: 0, z: -1.8, radius: 3.0, label: 'Strap In & Launch', shortLabel: 'Pilot Seat', colorCss: '#f2ca74' },
+        { id: 'nav', x: -2.8, y: 0, z: -3.5, radius: 2.8, label: 'Inspect Nav Star Map', shortLabel: 'Nav Map', colorCss: '#4dd8ff' },
+        { id: 'eng', x: 2.8, y: 0, z: -3.5, radius: 2.8, label: 'Inspect Fusion Thrusters', shortLabel: 'Thrusters', colorCss: '#f2ca74' }
+      ];
+      draw3DBeacon(0, 2.9, -1.8, [0.95, 0.78, 0.4]);
+    }
+
+    function renderParadox3D(dt) {
+      currentVP = beginFrame3D([0.01, 0.01, 0.03], [0.02, 0.02, 0.06], 25, 110, [0.3, 0.8, 0.5], camEye, camTarget);
+
+      // 3D Starfield
+      for (const s of stars3D) {
+        const b = 0.5 + 0.5 * Math.sin(time * 1.4 + s.b);
+        drawMesh(meshes.sphere, [s.x, s.y, s.z], [0, 0, 0], [s.s, s.s, s.s], [0.8, 0.85, 1.0], [0.6 * b, 0.7 * b, 0.9 * b]);
+      }
+
+      // Floating Cosmic Causeway
+      drawMesh(meshes.box, [0, -0.3, -6], [0, 0, 0], [10, 0.6, 30], [0.08, 0.10, 0.16]);
+      // Glowing Gold & Cyan Edge Rails
+      drawMesh(meshes.box, [-5.0, 0.05, -6], [0, 0, 0], [0.22, 0.15, 30], [0.95, 0.78, 0.35], [0.7, 0.5, 0.15]);
+      drawMesh(meshes.box, [5.0, 0.05, -6], [0, 0, 0], [0.22, 0.15, 30], [0.3, 0.8, 1.0], [0.15, 0.55, 0.85]);
+
+      // Floating Impossible Monoliths
+      for (const m of monoliths3D) {
+        const fy = m.y + Math.sin(time * 0.9 + m.x) * 0.8;
+        drawMesh(meshes.box, [m.x, fy, m.z], [m.rx, time * 0.2, m.rz], [m.sx, m.sy, m.sz], m.col, m.em);
+      }
+
+      // 3 Universe Portals
+      const portals = [
+        { id: 'portal_gravity', x: -5.5, z: -4, col: [0.25, 0.8, 1.0] },
+        { id: 'portal_crystal', x: 0, z: -7, col: [0.95, 0.78, 0.35] },
+        { id: 'portal_bio', x: 5.5, z: -4, col: [0.35, 0.9, 0.65] }
+      ];
+      for (const p of portals) {
+        const py = 2.6 + Math.sin(time * 1.4 + p.x) * 0.25;
+        drawMesh(meshes.torus, [p.x, py, p.z], [Math.PI / 2, time * 0.8, 0], [1.8, 1.8, 1.8], p.col, p.col);
+        drawMesh(meshes.sphere, [p.x, py, p.z], [0, 0, 0], [1.6, 2.2, 0.2], p.col, [p.col[0] * 0.5, p.col[1] * 0.5, p.col[2] * 0.5], 0.35);
+      }
+
+      // ── THE FORMLESS ONE (3D Event Horizon + Multi-Axis Rings + Orbiting Shards) ──
+      const fx = 0, fy = 4.6, fz = -16.5;
+      // Dais
+      drawMesh(meshes.cyl, [fx, 0.2, fz + 2], [0, 0, 0], [6.0, 0.5, 6.0], [0.10, 0.12, 0.20]);
+      // Black Void Core
+      drawMesh(meshes.sphere, [fx, fy, fz], [0, 0, 0], [2.6, 2.6, 2.6], [0.0, 0.0, 0.0], [0, 0, 0]);
+      // Event Horizon Rim Ring
+      drawMesh(meshes.torus, [fx, fy, fz], [Math.PI / 2, 0, 0], [1.45, 1.45, 1.45], [0.3, 0.5, 1.0], [0.35, 0.6, 1.0]);
+      // 4 Spinning Gravitational Rings
+      drawMesh(meshes.torus, [fx, fy, fz], [time * 1.1, time * 0.6, 0], [2.2, 2.2, 2.2], [0.95, 0.78, 0.35], [0.7, 0.55, 0.15]);
+      drawMesh(meshes.torus, [fx, fy, fz], [0.8, time * 1.4, time * 0.5], [2.7, 2.7, 2.7], [0.25, 0.8, 1.0], [0.15, 0.6, 0.9]);
+      drawMesh(meshes.torus, [fx, fy, fz], [time * 0.8, 0.4, time * 1.3], [3.2, 3.2, 3.2], [0.95, 0.78, 0.35], [0.5, 0.4, 0.1]);
+
+      // 12 Orbiting 3D Shards
+      for (let s = 0; s < 12; s++) {
+        const ang = time * (0.9 + (s % 3) * 0.3) + s * 0.52;
+        const rad = 3.2 + (s % 3) * 0.8;
+        const sx = fx + Math.cos(ang) * rad;
+        const sy = fy + Math.sin(ang * 1.7) * 1.2;
+        const sz = fz + Math.sin(ang) * rad;
+        const sc = s % 2 === 0 ? [0.95, 0.78, 0.35] : [0.3, 0.8, 1.0];
+        drawMesh(meshes.diamond, [sx, sy, sz], [ang, ang * 2, 0], [0.4, 0.7, 0.4], sc, sc);
+      }
+
+      // Player
+      drawCharacter3D(pPos.x, 0, pPos.z, pYaw, 1.0, pWalkPhase, pMoving, pSprinting, [0.25, 0.30, 0.40], [0.95, 0.78, 0.35]);
+
+      activeZones = [];
+      if (!flags.has('portal_gravity')) activeZones.push({ id: 'portal_gravity', x: -5.5, y: 0, z: -4, radius: 3.4, label: 'Examine: Gravity Universe', shortLabel: 'Gravity Portal', colorCss: '#4dd8ff' });
+      if (!flags.has('portal_crystal')) activeZones.push({ id: 'portal_crystal', x: 0, y: 0, z: -7, radius: 3.4, label: 'Examine: Crystal Universe', shortLabel: 'Crystal Portal', colorCss: '#f2ca74' });
+      if (!flags.has('portal_bio')) activeZones.push({ id: 'portal_bio', x: 5.5, y: 0, z: -4, radius: 3.4, label: 'Examine: Biological Universe', shortLabel: 'Bio Portal', colorCss: '#64dcb4' });
+      if (!flags.has('formless_met')) {
+        activeZones.push({ id: 'formless', x: 0, y: 0, z: -13.5, radius: 4.5, label: 'Address The Formless One', shortLabel: 'The Formless One', colorCss: '#f2ca74' });
+        draw3DBeacon(0, 2.2, -13.5, [0.95, 0.78, 0.4]);
+      }
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // PUZZLE SYSTEM
+    // ═══════════════════════════════════════════════════════
+    const TARGET_FREQ = 42.0, TARGET_PHASE = 135, TARGET_GAIN = 7.5;
+    let pFreq = 24, pPhase = 40, pGain = 3.2;
+    let puzzleAnimTime = 0, puzzleRafId = null;
+
+    function getPuzzleResonance() {
+      let fs = 1 - Math.min(1, Math.abs(pFreq - TARGET_FREQ) / 28);
+      let pd = Math.abs(((pPhase - TARGET_PHASE) + 540) % 360 - 180);
+      let ps2 = 1 - Math.min(1, pd / 140);
+      let gs = 1 - Math.min(1, Math.abs(pGain - TARGET_GAIN) / 6);
+      return Math.min(1, fs * 0.38 + ps2 * 0.34 + gs * 0.28);
+    }
+
+    function openPuzzle() {
+      if (dlgActive || puzzleOpen || anomalyActivated) return;
+      puzzleOpen = true;
+      document.getElementById('puzzle-ui').style.display = 'flex';
+      updatePuzzleSliders();
+      startPuzzleAnim();
+      setObjective(4);
+    }
+
+    function closePuzzle() {
+      puzzleOpen = false;
+      document.getElementById('puzzle-ui').style.display = 'none';
+      if (puzzleRafId) { cancelAnimationFrame(puzzleRafId); puzzleRafId = null; }
+    }
+
+    function activateAnomaly() {
+      if (getPuzzleResonance() < 0.94) return;
+      anomalyActivated = true;
+      closePuzzle();
+      playSfx('lock');
+      setObjective(5);
+      flags.add('anomaly_activated');
+      setTimeout(() => {
+        showDialogue([
+          { speaker: 'Dr. Chen (Control)', text: 'Resonance locked at 100%! The corridor is stable, Aris. Proceed to the Launch Airlock immediately.' }
+        ], () => { });
+      }, 180);
+    }
+
+    function updatePuzzleSliders() {
+      document.getElementById('p-freq').value = pFreq;
+      document.getElementById('p-phase').value = pPhase;
+      document.getElementById('p-gain').value = pGain;
+      document.getElementById('p-freq-v').textContent = pFreq.toFixed(1) + ' Hz';
+      document.getElementById('p-phase-v').textContent = Math.round(pPhase) + '°';
+      document.getElementById('p-gain-v').textContent = pGain.toFixed(1) + ' G';
+      let res = getPuzzleResonance(), pct = Math.round(res * 100);
+      document.getElementById('resonance-bar').style.width = pct + '%';
+      document.getElementById('resonance-bar').style.background = res > 0.94 ? '#f2ca74' : '#4dd8ff';
+      document.getElementById('resonance-label').textContent =
+        res > 0.94 ? `HARMONIC RESONANCE: ${pct}% — SIGNAL LOCK READY` : `HARMONIC RESONANCE: ${pct}%`;
+      document.getElementById('activate-btn').disabled = res < 0.94;
+    }
+
+    ['p-freq', 'p-phase', 'p-gain'].forEach(id => {
+      document.getElementById(id).addEventListener('input', e => {
+        if (id === 'p-freq') pFreq = parseFloat(e.target.value);
+        else if (id === 'p-phase') pPhase = parseFloat(e.target.value);
+        else pGain = parseFloat(e.target.value);
+        updatePuzzleSliders();
+      });
+    });
+
+    function startPuzzleAnim() {
+      const wc = document.getElementById('waveform-canvas');
+      const wctx = wc.getContext('2d');
+      function animPuzzle() {
+        if (!puzzleOpen) return;
+        puzzleAnimTime += 0.06 * gameSpeed;
+        wctx.fillStyle = '#020c14'; wctx.fillRect(0, 0, 780, 160);
+        wctx.strokeStyle = 'rgba(20,40,65,1)'; wctx.lineWidth = 1;
+        for (let y = 0; y <= 160; y += 20) { wctx.beginPath(); wctx.moveTo(0, y); wctx.lineTo(780, y); wctx.stroke(); }
+        for (let x = 0; x <= 780; x += 30) { wctx.beginPath(); wctx.moveTo(x, 0); wctx.lineTo(x, 160); wctx.stroke(); }
+        wctx.strokeStyle = 'rgba(242,202,116,0.9)'; wctx.lineWidth = 2.5;
+        wctx.beginPath();
+        for (let x = 0; x < 780; x++) {
+          let u = x / 780 * Math.PI * 2;
+          let y = 80 + Math.sin(u * TARGET_FREQ * 0.14 + TARGET_PHASE * Math.PI / 180 + puzzleAnimTime) * (TARGET_GAIN / 12) * 65;
+          x === 0 ? wctx.moveTo(x, y) : wctx.lineTo(x, y);
+        } wctx.stroke();
+        wctx.strokeStyle = 'rgba(60,180,255,0.9)'; wctx.lineWidth = 2;
+        wctx.beginPath();
+        for (let x = 0; x < 780; x++) {
+          let u = x / 780 * Math.PI * 2;
+          let y = 80 + Math.sin(u * pFreq * 0.14 + pPhase * Math.PI / 180 + puzzleAnimTime) * (pGain / 12) * 65;
+          x === 0 ? wctx.moveTo(x, y) : wctx.lineTo(x, y);
+        } wctx.stroke();
+        wctx.font = '11px monospace';
+        wctx.fillStyle = 'rgba(242,202,116,0.8)'; wctx.fillText('— Cosmic Carrier', 10, 15);
+        wctx.fillStyle = 'rgba(60,180,255,0.8)'; wctx.fillText('— Array Wave', 10, 30);
+        puzzleRafId = requestAnimationFrame(animPuzzle);
+      }
+      animPuzzle();
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // DIALOGUE SYSTEM
+    // ═══════════════════════════════════════════════════════
+    let dlgQueue = [], dlgCallback = null, dlgIndex = 0;
+
+    function showDialogue(lines, onDone) {
+      if (dlgActive) return;
+      dlgActive = true;
+      dlgQueue = lines; dlgCallback = onDone; dlgIndex = 0;
+      document.getElementById('dlg').style.opacity = '1';
+      document.getElementById('dlg').style.pointerEvents = 'all';
+      showNextLine();
+    }
+
+    function showNextLine() {
+      if (dlgIndex >= dlgQueue.length) { endDialogue(); return; }
+      let line = dlgQueue[dlgIndex];
+      document.getElementById('dlg-speaker').textContent = (line.speaker || 'NARRATION').toUpperCase();
+      document.getElementById('dlg-body').textContent = line.text;
+      document.getElementById('dlg-hint').style.display = line.choices ? 'none' : 'block';
+      playSfx('click');
+
+      if (line.choices) {
+        let choicesEl = document.getElementById('choices');
+        choicesEl.innerHTML = ''; choicesEl.style.display = 'flex';
+        document.getElementById('dlg').style.bottom = '17vh';
+        line.choices.forEach((c, i) => {
+          let btn = document.createElement('button');
+          btn.className = 'choice-btn';
+          btn.textContent = `[${i + 1}] ${c.text}`;
+          btn.onclick = () => selectChoice(c);
+          choicesEl.appendChild(btn);
+        });
+      } else {
+        document.getElementById('choices').style.display = 'none';
+        document.getElementById('dlg').style.bottom = '3.5vh';
+      }
+    }
+
+    function selectChoice(choice) {
+      document.getElementById('choices').style.display = 'none';
+      document.getElementById('dlg').style.bottom = '3.5vh';
+      if (choice.memory) memory[choice.memory.key] = choice.memory.value;
+      playSfx('click');
+
+      let followUp = [];
+      if (choice.arisLine) followUp.push({ speaker: 'Aris', text: choice.arisLine });
+      if (choice.replyLine) followUp.push({ speaker: choice.replySpeaker || '...', text: choice.replyLine });
+
+      if (followUp.length > 0) {
+        let saved = dlgQueue.slice(dlgIndex + 1);
+        dlgQueue = [...followUp, ...saved];
+        dlgIndex = 0;
+        showNextLine();
+      } else {
+        dlgIndex++; showNextLine();
+      }
+    }
+
+    function advanceDialogue() {
+      if (!dlgActive) return;
+      if (document.getElementById('choices').style.display !== 'none') return;
+      dlgIndex++; showNextLine();
+    }
+
+    function endDialogue() {
+      dlgActive = false;
+      document.getElementById('dlg').style.opacity = '0';
+      document.getElementById('dlg').style.pointerEvents = 'none';
+      document.getElementById('choices').style.display = 'none';
+      let cb = dlgCallback; dlgCallback = null;
+      if (cb) setTimeout(cb, 80);
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // 3D INTERACTIONS
+    // ═══════════════════════════════════════════════════════
+    function interact() {
+      if (dlgActive || puzzleOpen || launching) return;
+      let nearest = null, bestDist = Infinity;
+      for (const z of activeZones) {
+        const d = Math.hypot(pPos.x - z.x, pPos.z - z.z);
+        if (d < z.radius && d < bestDist) { bestDist = d; nearest = z; }
+      }
+      if (!nearest) return;
+      playSfx('click');
+
+      if (scene === 'earth') {
+        if (nearest.id === 'corn') {
+          flags.add('inspect_corn');
+          showDialogue([{ speaker: 'Aris', text: 'Dry roots cracking in grey dust. Even the blight-resistant strain won\'t survive another harvest.' }], () => { });
+        } else if (nearest.id === 'maya') {
+          if (!flags.has('talked_to_maya')) triggerMayaDialogue();
+          else showDialogue([{ speaker: 'Maya', text: 'Safe travels, Papa. I\'ll be waiting.' }], () => { });
+        } else if (nearest.id === 'rover') {
+          if (!flags.has('talked_to_maya')) showDialogue([{ speaker: 'Aris', text: 'I can\'t leave without saying goodbye to Maya first.' }], () => { });
+          else { setObjective(3); fadeAndTransition('SEQUENCE III — THE DISCOVERY', 'facility'); }
+        }
+      } else if (scene === 'facility') {
+        if (nearest.id === 'log') {
+          flags.add('read_log');
+          showDialogue([
+            { speaker: 'Research Log #412', text: 'The gravitational ripples aren\'t background noise from a collapsing star.' },
+            { speaker: 'Research Log #412', text: 'They repeat in deliberate prime intervals—like an open market bell waiting for someone to answer.' },
+            { speaker: 'Aris', text: 'Target frequency 42.0 Hz. Phase 135 degrees. Gain 7.5 G. I need to match it at the Array Console.' },
+          ], () => { setObjective(4); });
+        } else if (nearest.id === 'console') {
+          if (!flags.has('read_log')) showDialogue([{ speaker: 'Aris', text: 'I should check Signal Log #412 across the chamber first.' }], () => { });
+          else openPuzzle();
+        } else if (nearest.id === 'airlock' && anomalyActivated) {
+          fadeAndTransition('SEQUENCE IV — THE DEPARTURE', 'spacecraft');
+        }
+      } else if (scene === 'spacecraft') {
+        if (nearest.id === 'seat') beginLaunchSequence();
+        else if (nearest.id === 'nav') showDialogue([{ speaker: 'Aris', text: 'Telemetry locked on the orbital rift. Once we cross, Earth\'s radio won\'t reach us.' }], () => { });
+        else if (nearest.id === 'eng') showDialogue([{ speaker: 'Aris', text: 'Propellant nominal. Fusion thrusters ready for ignition.' }], () => { });
+      } else if (scene === 'paradox') {
+        if (nearest.id === 'portal_gravity') {
+          flags.add('portal_gravity');
+          showDialogue([
+            { speaker: 'Civilization I — Architects of Mass', text: 'Through the shimmer: cities suspended over starlit oceans. Weightless towers. Perpetual dawn.' },
+            { speaker: 'Civilization I — Architects of Mass', text: '\'They mastered gravity itself — and paid by surrendering the warmth of physical weight.\'' }
+          ], checkParadoxHint);
+        } else if (nearest.id === 'portal_crystal') {
+          flags.add('portal_crystal');
+          showDialogue([
+            { speaker: 'Civilization II — The Silent Lattice', text: 'Towers of unbreakable golden crystal rise into a violet sky. No wind disturbs them.' },
+            { speaker: 'Civilization II — The Silent Lattice', text: '\'Unshattered hulls forged from living quartz — purchased with a century of silence.\'' }
+          ], checkParadoxHint);
+        } else if (nearest.id === 'portal_bio') {
+          flags.add('portal_bio');
+          showDialogue([
+            { speaker: 'Civilization III — The Adaptive Canopy', text: 'Bioluminescent forests breathe gently in toxic storms. Life persists on any soil.' },
+            { speaker: 'Civilization III — The Adaptive Canopy', text: '\'Bodies that thrive on any world — bought by forgetting the faces of their ancestors.\'' }
+          ], checkParadoxHint);
+        } else if (nearest.id === 'formless') {
+          triggerFormlessOne();
+        }
+      }
+    }
+
+    function checkParadoxHint() {
+      let vc = ['portal_gravity', 'portal_crystal', 'portal_bio'].filter(id => flags.has(id)).length;
+      if (vc >= 2 && !flags.has('formless_met')) {
+        showCinematicCaption('', 'A gravitational pull from the central dais. Something watches from the void.');
+        setTimeout(hideCinematicCaption, Math.round(1600 / gameSpeed));
+      }
+    }
+
+    function triggerMayaDialogue() {
+      flags.add('talked_to_maya');
+      setObjective(1);
+      showDialogue([
+        { speaker: 'Maya', text: 'Papa, are you really going to space?' },
+        { speaker: 'Aris', text: 'I have to find something.' },
+        { speaker: 'Maya', text: 'What?' },
+        {
+          speaker: 'Aris', text: 'A place where we can all live without being afraid.',
+          choices: [
+            {
+              text: '"Somewhere green, where the sky is blue again."',
+              memory: { key: 'future_vision', value: 'blue_sky' },
+              arisLine: 'Somewhere green, where the sky is blue again—and no dust storms reach your window.',
+              replySpeaker: 'Maya', replyLine: 'I\'ve only ever seen blue skies in your old photographs.'
+            },
+            {
+              text: '"A world where you won\'t need a dust mask outside."',
+              memory: { key: 'future_vision', value: 'clean_air' },
+              arisLine: 'A world where you can breathe clean air and run through tall grass without coughing.',
+              replySpeaker: 'Maya', replyLine: 'That sounds like a story from before the blight.'
+            }
+          ]
+        },
+        { speaker: 'Maya', text: 'Papa, will there be a place where I can grow old without worrying about tomorrow?' },
+        { speaker: 'Aris', text: 'I\'ll search every star until I find it.' },
+        {
+          speaker: 'Maya', text: 'Will you come back?',
+          choices: [
+            {
+              text: '"I promise."',
+              memory: { key: 'daughter_promise', value: 'gentle' },
+              arisLine: 'I promise.',
+              replySpeaker: 'Maya', replyLine: 'Take my brass compass. Even if the needle spins in space... remember where home is.'
+            },
+            {
+              text: '"No matter how far—I\'m coming home to you."',
+              memory: { key: 'daughter_promise', value: 'fierce' },
+              arisLine: 'No matter how far I have to fly, nothing will keep me from coming home to you.',
+              replySpeaker: 'Maya', replyLine: 'Then keep my compass in your flight pocket. It\'ll point you back to me.'
+            }
+          ]
+        },
+      ], () => {
+        setObjective(2);
+        flags.add('has_compass');
+        showDialogue([{ speaker: 'NARRATION', text: 'Maya pressed a small brass compass into your hand. The needle points home.' }], () => { });
+      });
+    }
+
+    function beginLaunchSequence() {
+      if (launching) return; launching = true;
+      launchTimer = 0;
+      showDialogue([
+        { speaker: 'Dr. Chen (Control)', text: 'Aether-IV, umbilical disconnected. Anomaly corridor stable at 300 kilometers.' },
+        { speaker: 'Aris', text: 'Copy, Control. Navigation locked. Tell Elena and Maya... I\'m on my way.' },
+        { speaker: 'Dr. Chen (Control)', text: 'Godspeed, Aris. Main engine ignition sequence start.' },
+      ], () => {
+        launchPhase = 1;
+        setObjective(6);
+        doCountdown(3, () => {
+          launchPhase = 2;
+          playSfx('engine');
+          showCinematicCaption('ARIS', 'Clearing the dust layer... entering upper orbit. The rift is right ahead!');
+          setTimeout(() => {
+            hideCinematicCaption();
+            launchPhase = 3;
+            setObjective(7);
+            fadeAndTransition('SEQUENCE V — THE PARADOX MARKET', 'paradox');
+          }, Math.round(2800 / gameSpeed));
+        });
+      });
+    }
+
+    function doCountdown(n, cb) {
+      if (n <= 0) { cb(); return; }
+      showCinematicCaption('LAUNCH COMPUTER', `T-MINUS ${n}...`);
+      playSfx('beep');
+      setTimeout(() => doCountdown(n - 1, cb), Math.round(480 / gameSpeed));
+    }
+
+    function triggerFormlessOne() {
+      flags.add('formless_met');
+      setObjective(8);
+      playSfx('formless');
+      let compassLine = flags.has('has_compass')
+        ? (memory.daughter_promise === 'fierce'
+          ? 'You hold a child\'s brass compass, and a vow spoken against the storm that nothing could hold you back.'
+          : 'You hold a child\'s brass compass, and a gentle promise whispered in a dying house.')
+        : null;
+
+      let lines = [
+        { speaker: 'The Formless One', text: 'You have travelled far to find something you cannot create.' },
+        { speaker: 'Aris', text: 'I need a future for my people.' },
+        { speaker: 'The Formless One', text: 'Every future requires something to be left behind.' },
+      ];
+      if (compassLine) lines.push({ speaker: 'The Formless One', text: compassLine });
+      lines.push({ speaker: 'Aris', text: 'What do you want?' });
+      lines.push({
+        speaker: 'The Formless One',
+        text: 'That depends on what you believe is worth keeping.',
+        choices: [
+          {
+            text: '"Name your price. Earth is out of time."',
+            memory: { key: 'formless_stance', value: 'pragmatic' },
+            arisLine: 'Name your price. Earth is out of time.',
+            replySpeaker: 'The Formless One',
+            replyLine: 'Urgency is the heaviest currency of all.'
+          },
+          {
+            text: '"What have the other worlds given you?"',
+            memory: { key: 'formless_stance', value: 'curious' },
+            arisLine: 'What have the other civilizations given you?',
+            replySpeaker: 'The Formless One',
+            replyLine: 'Gravity surrendered its stillness. Crystal surrendered its voice. Flesh surrendered its memory.'
+          },
+          {
+            text: '"I won\'t trade away who we are."',
+            memory: { key: 'formless_stance', value: 'defiant' },
+            arisLine: 'Whatever the cost — I won\'t trade away who we are.',
+            replySpeaker: 'The Formless One',
+            replyLine: 'Then you will discover what remains when survival demands an answer.'
+          },
+        ]
+      });
+      lines.push({
+        speaker: 'The Formless One',
+        text: 'Beyond the seventh arch waits a world of clean rain and unbroken soil. Return when you are ready to weigh its price.'
+      });
+      showDialogue(lines, () => { triggerEnding(); });
+    }
+
+    function triggerEnding() {
+      setTimeout(() => {
+        fadeOut(0.6, () => {
+          setCardText('FIRST EXCHANGE AVAILABLE', 'A habitable world awaits — at a price not yet spoken.');
+          setTimeout(() => {
+            setCardText('THE PARADOX MARKET', 'Some prices cannot be measured.');
+            setTimeout(() => {
+              document.getElementById('card-title').style.opacity = '0';
+              document.getElementById('ending').style.display = 'flex';
+            }, Math.round(1600 / gameSpeed));
+          }, Math.round(1600 / gameSpeed));
+        });
+      }, 200);
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // SCENE TRANSITIONS & UI HELPERS
+    // ═══════════════════════════════════════════════════════
+    function fadeOut(dur, cb) {
+      let fd = document.getElementById('fade');
+      fd.style.transition = `opacity ${dur}s ease`; fd.style.opacity = '1';
+      setTimeout(cb, dur * 1000 + 40);
+    }
+    function fadeIn(dur) {
+      let fd = document.getElementById('fade');
+      fd.style.transition = `opacity ${dur}s ease`; fd.style.opacity = '0';
+    }
+    function setCardText(h1, p) {
+      document.getElementById('card-h1').textContent = h1;
+      document.getElementById('card-p').textContent = p;
+      document.getElementById('card-title').style.opacity = '1';
+    }
+    function clearCard() { document.getElementById('card-title').style.opacity = '0'; }
+    function setLetterbox(on) {
+      document.getElementById('lb-top').style.height = on ? '7vh' : '0';
+      document.getElementById('lb-bot').style.height = on ? '7vh' : '0';
+    }
+    function showCinematicCaption(speaker, text) {
+      let el = document.getElementById('cin-caption');
+      el.innerHTML = speaker ? `<em>${speaker.toUpperCase()}:</em> ${text}` : text;
+      el.style.opacity = '1';
+    }
+    function hideCinematicCaption() { document.getElementById('cin-caption').style.opacity = '0'; }
+
+    function fadeAndTransition(cardTitle, newScene) {
+      fadeOut(0.45, () => {
+        setCardText(cardTitle, '');
+        setTimeout(() => {
+          scene = newScene;
+          clearCard();
+          onSceneStart(newScene);
+          fadeIn(0.45);
+        }, Math.round(750 / gameSpeed));
+      });
+    }
+
+    function onSceneStart(s) {
+      resetCamera();
+      pYaw = Math.PI;
+      if (s === 'earth') { pPos = { x: 0, y: 0, z: 5 }; playDroneMusic('earth'); playWind(); setObjective(0); }
+      else if (s === 'facility') { pPos = { x: 0, y: 0, z: 5 }; playDroneMusic('facility'); stopAmbient(); setObjective(3); }
+      else if (s === 'spacecraft') { pPos = { x: 0, y: 0, z: 2.5 }; stopAmbient(); launchPhase = 0; launching = false; launchTimer = 0; setObjective(5); }
+      else if (s === 'paradox') { pPos = { x: 0, y: 0, z: 6 }; playDroneMusic('paradox'); setObjective(7); }
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // 3D PLAYER MOVEMENT & INPUT
+    // ═══════════════════════════════════════════════════════
+    let stepTimer = 0;
+    function updatePlayer(dt) {
+      if (dlgActive || puzzleOpen || launching) { pMoving = false; return; }
+
+      // Arrow Left/Right or Q/C orbit camera
+      const rotSpd = 2.1 * gameSpeed;
+      if (keys['ArrowLeft'] || keys['KeyQ']) camYaw -= rotSpd * dt;
+      if (keys['ArrowRight']) camYaw += rotSpd * dt;
+
+      let mx = 0, mz = 0;
+      if (keys['KeyW'] || keys['ArrowUp']) mz -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) mz += 1;
+      if (keys['KeyA']) mx -= 1;
+      if (keys['KeyD']) mx += 1;
+
+      if (mx !== 0 || mz !== 0) {
+        pMoving = true;
+        pSprinting = !!(keys['ShiftLeft'] || keys['ShiftRight']);
+        const baseSpd = (pSprinting ? 14.5 : 8.5) * gameSpeed;
+        const len = Math.hypot(mx, mz);
+        mx /= len; mz /= len;
+
+        // Rotate movement vector by camera yaw
+        const cy = Math.cos(camYaw), sy = Math.sin(camYaw);
+        const wx = mx * cy + mz * sy;
+        const wz = -mx * sy + mz * cy;
+
+        pPos.x += wx * baseSpd * dt;
+        pPos.z += wz * baseSpd * dt;
+
+        // Scene bounds
+        if (scene === 'earth') {
+          pPos.x = Math.max(-14, Math.min(14, pPos.x));
+          pPos.z = Math.max(-10, Math.min(10, pPos.z));
+        } else if (scene === 'facility') {
+          pPos.x = Math.max(-9, Math.min(9, pPos.x));
+          pPos.z = Math.max(-15, Math.min(7, pPos.z));
+        } else if (scene === 'spacecraft') {
+          pPos.x = Math.max(-4.5, Math.min(4.5, pPos.x));
+          pPos.z = Math.max(-3.0, Math.min(4.5, pPos.z));
+        } else if (scene === 'paradox') {
+          pPos.x = Math.max(-4.5, Math.min(4.5, pPos.x));
+          pPos.z = Math.max(-14.5, Math.min(8, pPos.z));
+        }
+
+        // Smoothly turn character toward movement direction
+        const targetYaw = Math.atan2(wx, wz);
+        let diff = ((targetYaw - pYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        pYaw += diff * Math.min(1, 14 * dt);
+
+        pWalkPhase += dt * (pSprinting ? 16 : 11) * gameSpeed;
+        stepTimer -= dt * gameSpeed;
+        if (stepTimer <= 0) { stepTimer = pSprinting ? 0.24 : 0.36; playSfx('step'); }
+      } else {
+        pMoving = false;
+      }
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // MAIN LOOP
+    // ═══════════════════════════════════════════════════════
+    let lastT = 0;
+    function loop(ts) {
+      let dt = Math.min((ts - lastT) / 1000, 0.05) || 0.016;
+      lastT = ts;
+      time += dt * gameSpeed;
+
+      if (scene === 'menu') {
+        // Animated 3D Paradox Market backdrop behind menu
+        const mEye = [Math.sin(time * 0.22) * 14, 6.5, Math.cos(time * 0.22) * 14 - 8];
+        camEye = mEye; camTarget = [0, 4.2, -14];
+        renderParadox3D(dt);
+      } else {
+        updatePlayer(dt);
+        if (launching && launchPhase >= 2) launchTimer += dt * gameSpeed;
+        updateCamera(dt);
+
+        if (scene === 'earth') renderEarth3D(dt);
+        else if (scene === 'facility') renderFacility3D(dt);
+        else if (scene === 'spacecraft') renderSpacecraft3D(dt);
+        else if (scene === 'paradox') renderParadox3D(dt);
+
+        render2DOverlay();
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    // ═══════════════════════════════════════════════════════
+    // INPUT (Keyboard + Mouse Orbit)
+    // ═══════════════════════════════════════════════════════
+    let dragging = false, lastMX = 0, lastMY = 0;
+    window.addEventListener('mousedown', e => {
+      if (e.target === glCanvas || e.target === hudCanvas) { dragging = true; lastMX = e.clientX; lastMY = e.clientY; }
+    });
+    window.addEventListener('mousemove', e => {
+      if (!dragging) return;
+      camYaw -= (e.clientX - lastMX) * 0.006;
+      camPitch = Math.max(0.08, Math.min(1.1, camPitch + (e.clientY - lastMY) * 0.005));
+      lastMX = e.clientX; lastMY = e.clientY;
+    });
+    window.addEventListener('mouseup', () => dragging = false);
+    window.addEventListener('wheel', e => {
+      camDist = Math.max(3.5, Math.min(14, camDist + e.deltaY * 0.005));
+    }, { passive: true });
+
+    window.addEventListener('keydown', e => {
+      keys[e.code] = true;
+      if (e.code === 'KeyE' || e.code === 'KeyF') interact();
+      if (e.code === 'Space' || e.code === 'Enter') {
+        if (introSkip) { introSkip = false; finishIntro(); }
+        else advanceDialogue();
+      }
+      if (e.code === 'Tab') { e.preventDefault(); cycleSpeed(); }
+      if (e.code === 'Escape' && puzzleOpen) closePuzzle();
+      if (e.code === 'Digit1' && document.getElementById('choices').style.display !== 'none') clickChoice(0);
+      if (e.code === 'Digit2' && document.getElementById('choices').style.display !== 'none') clickChoice(1);
+      if (e.code === 'Digit3' && document.getElementById('choices').style.display !== 'none') clickChoice(2);
+    });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+    window.addEventListener('click', () => { if (dlgActive) advanceDialogue(); ensureAudio(); });
+
+    function clickChoice(i) {
+      let btns = document.querySelectorAll('.choice-btn');
+      if (btns[i]) btns[i].click();
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // MENU & INTRO
+    // ═══════════════════════════════════════════════════════
+    let introTimeouts = [];
+    function finishIntro() {
+      introTimeouts.forEach(clearTimeout);
+      introTimeouts = [];
+      introSkip = false;
+      hideCinematicCaption(); setLetterbox(false); clearCard();
+      fadeIn(0.45);
+    }
+
+    function startGame() {
+      ensureAudio();
+      document.getElementById('menu').style.display = 'none';
+      flags.clear(); memory = { future_vision: '', daughter_promise: '' };
+      anomalyActivated = false;
+      scene = 'earth';
+      onSceneStart('earth');
+
+      document.getElementById('fade').style.opacity = '1';
+      setCardText('CHAPTER I — THE LAST HARVEST', '2089 · Earth   [SPACE to Skip]');
+      setLetterbox(true);
+      introSkip = true;
+
+      introTimeouts.push(setTimeout(() => {
+        showCinematicCaption('', '2089. The blight took the wheat first. Then the rivers turned to dust.');
+        introTimeouts.push(setTimeout(() => {
+          showCinematicCaption('', 'Corn is the last crop standing. And the sky is taking that too.');
+          introTimeouts.push(setTimeout(finishIntro, Math.round(1400 / gameSpeed)));
+        }, Math.round(1400 / gameSpeed)));
+      }, Math.round(450 / gameSpeed)));
+    }
+
+    function openSettings() {
+      ensureAudio();
+      alert('3D Controls & Speed\n\n• WASD / Arrows: Move in 3D\n• SHIFT: Sprint\n• Mouse Drag / Q / Arrows: Orbit 3D Camera\n• Mouse Wheel: Zoom\n• E / F: Interact with highlighted 3D beacon\n• TAB: Cycle Game Speed (1.0x / 1.5x / 2.0x)\n• SPACE: Advance Dialogue / Skip Intro');
+    }
+
+    function returnToMenu() {
+      document.getElementById('ending').style.display = 'none';
+      document.getElementById('menu').style.display = 'flex';
+      document.getElementById('fade').style.opacity = '0';
+      stopMusic();
+      scene = 'menu';
+    }
+  </script>
+</body>
+
+</html>

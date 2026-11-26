@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {instanceID: 0}
+  m_PrefabInstance: {instanceID: 0}
+  m_PrefabAsset: {instanceID: 0}
+  m_GameObject: {instanceID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 965d1cd588d2dce6b080725a9c73c79d, type: 3}
+  m_Name: Chapter1Missions
+  m_EditorClassIdentifier: 
+  chapterName: 'CHAPTER I: THE LAST HARVEST'
+  steps:
+  - objectiveId: 1
+    title: THE LAST HARVEST
+    description: Inspect the dying cornfield, then speak with Maya inside the farmhouse.
+    sceneName: Earth
+  - objectiveId: 2
+    title: THE FAMILY
+    description: Speak with your daughter Maya before departing.
+    sceneName: Earth
+  - objectiveId: 3
+    title: EXPEDITION CALL
+    description: Head to the rover outside to reach the Research Facility.
+    sceneName: Earth
+  - objectiveId: 4
+    title: THE DISCOVERY
+    description: Inspect the gravitational containment chamber and array console.
+    sceneName: ResearchFacility
+  - objectiveId: 5
+    title: HARMONIC ALIGNMENT
+    description: Calibrate frequency, phase, and gain to stabilize the bridge.
+    sceneName: ResearchFacility
+  - objectiveId: 6
+    title: THE DEPARTURE
+    description: Enter the Launch Bay airlock to board Aether-IV.
+    sceneName: ResearchFacility
+  - objectiveId: 7
+    title: IGNITION WINDOW
+    description: Inspect cockpit systems or take the pilot seat to launch.
+    sceneName: Spacecraft
+  - objectiveId: 8
+    title: THE PARADOX MARKET
+    description: Explore the interdimensional portals along the causeway.
+    sceneName: ParadoxMarket
+  - objectiveId: 9
+    title: THE FORMLESS ONE
+    description: Approach the central dais and address the entity.
+    sceneName: ParadoxMarket
+  - objectiveId: 10
+    title: FIRST EXCHANGE AVAILABLE
+    description: Chapter I complete.
+    sceneName: ParadoxMarket

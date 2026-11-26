@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {instanceID: 0}
+  m_PrefabInstance: {instanceID: 0}
+  m_PrefabAsset: {instanceID: 0}
+  m_GameObject: {instanceID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6b532d0c86f2c32b3caef2de873b9e8, type: 3}
+  m_Name: AudioRegistry
+  m_EditorClassIdentifier: 
+  clips:
+  - key: earth_melancholy
+    clip: {fileID: 8300000, guid: b1d1eca823dd1ff61f0a0b0d5f75e3a1, type: 3}
+  - key: facility_tension
+    clip: {fileID: 8300000, guid: 580adae1cc41c6f5bd175827538b522c, type: 3}
+  - key: paradox_cosmic
+    clip: {fileID: 8300000, guid: a32686064877986582c73338fdffb1c1, type: 3}
+  - key: wind_dust
+    clip: {fileID: 8300000, guid: c0a1519c94533b9cb0fc9a84d4a8c54b, type: 3}
+  - key: footsteps_dirt
+    clip: {fileID: 8300000, guid: 977219ac6808d3a9a38109d61a7dda5d, type: 3}
+  - key: ui_click
+    clip: {fileID: 8300000, guid: 3d4a2740352665bab633508f2d0868c2, type: 3}
+  - key: anomaly_hum
+    clip: {fileID: 8300000, guid: 16421a3b381b0b0ba9105f820753d14c, type: 3}
+  - key: signal_lock
+    clip: {fileID: 8300000, guid: c888d974c82232c33ed1a7cb749f9b5c, type: 3}
+  - key: countdown_beep
+    clip: {fileID: 8300000, guid: e27bac60a4b01023c94d7e927e1b6403, type: 3}
+  - key: engine_ignite
+    clip: {fileID: 8300000, guid: 9476e16122d95d7abfb880381899a46f, type: 3}
+  - key: radio_static
+    clip: {fileID: 8300000, guid: 182c112254a5927351a15d7566aacc90, type: 3}
+  - key: formless_resonance
+    clip: {fileID: 8300000, guid: a613ba24266a6388409a809c2bc2def7, type: 3}

@@ -1,0 +1,93 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {instanceID: 0}
+  m_PrefabInstance: {instanceID: 0}
+  m_PrefabAsset: {instanceID: 0}
+  m_GameObject: {instanceID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3ddb4592d2839fc0e0d2041ab25bbce, type: 3}
+  m_Name: MayaOpeningDialogue
+  m_EditorClassIdentifier: 
+  conversationId: maya_opening
+  completionFlag: talked_to_maya
+  grantItemId: MayaCompass
+  setObjectiveOnComplete: 3
+  lines:
+  - speakerName: Maya
+    text: Papa, are you really going to space?
+    audioCueKey: 
+    focusTargetName: Maya
+    allowOptionalAiEnrichment: 0
+    choices: []
+  - speakerName: Aris
+    text: I have to find something.
+    audioCueKey: 
+    focusTargetName: Player
+    allowOptionalAiEnrichment: 0
+    choices: []
+  - speakerName: Maya
+    text: What?
+    audioCueKey: 
+    focusTargetName: Maya
+    allowOptionalAiEnrichment: 0
+    choices: []
+  - speakerName: Aris
+    text: A place where we can all live without being afraid.
+    audioCueKey: 
+    focusTargetName: Player
+    allowOptionalAiEnrichment: 0
+    choices:
+    - choiceText: '"Somewhere green, where the sky is blue again."'
+      memoryKey: future_vision
+      memoryValue: blue_sky
+      responseSpeaker: Aris
+      responseLine: Somewhere green, where the sky is blue again—and no dust storms ever reach your window.
+      followUpSpeaker: Maya
+      followUpLine: I've only ever seen blue skies in your old photographs.
+      jumpToLineIndex: -1
+    - choiceText: '"A world where you won''t need a dust mask outside."'
+      memoryKey: future_vision
+      memoryValue: clean_air
+      responseSpeaker: Aris
+      responseLine: A world where you can breathe clean air and run through tall grass without coughing.
+      followUpSpeaker: Maya
+      followUpLine: That sounds like a story from before the blight.
+      jumpToLineIndex: -1
+  - speakerName: Maya
+    text: Papa, will there be a place where I can grow old without worrying about tomorrow?
+    audioCueKey: 
+    focusTargetName: Maya
+    allowOptionalAiEnrichment: 0
+    choices: []
+  - speakerName: Aris
+    text: I'll search every star until I find it.
+    audioCueKey: 
+    focusTargetName: Player
+    allowOptionalAiEnrichment: 0
+    choices: []
+  - speakerName: Maya
+    text: Will you come back?
+    audioCueKey: 
+    focusTargetName: Maya
+    allowOptionalAiEnrichment: 0
+    choices:
+    - choiceText: '"I promise."'
+      memoryKey: daughter_promise
+      memoryValue: gentle
+      responseSpeaker: Aris
+      responseLine: I promise.
+      followUpSpeaker: Maya
+      followUpLine: Take my brass compass. Even if the needle spins in space... remember where home is.
+      jumpToLineIndex: -1
+    - choiceText: '"No matter how far it is, I''m coming home to you."'
+      memoryKey: daughter_promise
+      memoryValue: fierce
+      responseSpeaker: Aris
+      responseLine: No matter how far I have to fly, nothing will keep me from coming home to you.
+      followUpSpeaker: Maya
+      followUpLine: Then keep my compass in your flight pocket. It'll point you back to me.
+      jumpToLineIndex: -1
